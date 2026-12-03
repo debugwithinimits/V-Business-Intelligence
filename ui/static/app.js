@@ -31,9 +31,32 @@ async function refreshStatus() {
     document.getElementById("offlineBadge").textContent = s.offline_mode ? "OFFLINE MODE ACTIVE" : "ONLINE MODE";
     document.getElementById("sidebarRam").textContent = `RAM: ${s.system.ram_used_gb} / ${s.system.ram_total_gb} GB (${s.system.ram_percent}%)`;
     document.getElementById("sidebarModel").textContent = `Model: ${s.active_model}`;
-    document.getElementById("topOllama").textContent = s.ollama_healthy ? "Ollama: Ready" : "Ollama: Offline";
+    document.getElementById("topOllama").textContent = s.ollama_healthy ? "Ollama: Running" : "Ollama: Not running";
     document.getElementById("topRam").textContent = `RAM: ${s.system.ram_percent}%`;
     document.getElementById("topVault").textContent = `Vault: ${s.knowledge.total_documents} docs`;
+
+    const presOllama = document.getElementById("presOllamaStatus");
+    const presQwen = document.getElementById("presQwenStatus");
+    const presOffline = document.getElementById("presOfflineStatus");
+    if (presOllama) presOllama.textContent = s.ollama_healthy ? "Ollama: Running" : "Ollama: Not running";
+    if (presQwen) presQwen.textContent = s.qwen3_8b_available ? "Qwen3:8B: Available" : "Qwen3:8B: Missing";
+    if (presOffline) presOffline.textContent = s.offline_mode ? "Offline mode: Enabled" : "Offline mode: Disabled";
+
+    if (s.powerpoint) {
+      const appEl = document.getElementById("pptAppStatus");
+      const mcpEl = document.getElementById("pptMcpStatus");
+      const permEl = document.getElementById("presPermissionNotice");
+      if (appEl) appEl.textContent = s.powerpoint.powerpoint_installed ? "PowerPoint: Available" : "PowerPoint: Missing";
+      if (mcpEl) mcpEl.textContent = s.powerpoint.mcp_connected ? "PowerPoint MCP: Connected" : "PowerPoint MCP: Disconnected";
+      if (permEl) {
+        if (s.powerpoint.full_disk_access === false && s.powerpoint.permission_error) {
+          permEl.classList.remove("hidden");
+          permEl.textContent = s.powerpoint.permission_error;
+        } else {
+          permEl.classList.add("hidden");
+        }
+      }
+    }
 
     document.getElementById("dashModel").textContent = s.active_model;
     document.getElementById("dashRam").textContent = `${s.system.ram_used_gb} / ${s.system.ram_total_gb} GB`;
@@ -275,224 +298,192 @@ async function runStartupModule() {
   } catch (e) { out.innerHTML = `Error: ${e.message}`; }
 }
 
-// --- Pitch Studio (Presentation Universe Editor) ---
-let pitchDeckId = "deck_" + Math.random().toString(36).slice(2, 8);
-let pitchLogoPath = null;
-let pitchSlides = [
-  { title: "The Problem", layout_id: "problem_statement__split_left", bullets: ["Smallholder farmers lose 28% of produce post-harvest (Working Assumption)", "Lack of affordable micro-cold storage in Tier-2 mandis"], notes: "Open with the post-harvest spoilage pain point." },
-  { title: "Market Opportunity", layout_id: "market_sizing__classic", bullets: ["TAM: Tier-2/3 horticulture cold-chain demand", "SOM: 150 mandis reachable in Years 1-2 (Working Assumption)"], notes: "Explain bottom-up mandi math." },
-  { title: "Traction & Financials", layout_id: "financial_dashboard__chart_right", bullets: ["3 pilot mandis onboarded", "Gross Margin: 62% | LTV:CAC = 4.2x (Verified Engine)"], chart: { title: "Projected Revenue (INR Lakhs)", unit: "INR Lakhs", labels: ["Q1", "Q2", "Q3", "Q4"], values: [4, 11, 22, 38] }, notes: "Highlight unit economics and payback." },
+// --- AI Presentation Creator (Replaces Old Pitch Desk) ---
+const _PRES_STAGES = [
+  { pct: 12, text: "Understanding request, audience & presentation depth..." },
+  { pct: 25, text: "Querying local Knowledge Vault for grounded facts..." },
+  { pct: 38, text: "Designing visual identity, palette & slide layouts..." },
+  { pct: 55, text: "Generating slide-by-slide content via local Ollama..." },
+  { pct: 74, text: "Validating narrative, charts, tables & text bounds..." },
+  { pct: 88, text: "Creating editable presentation inside Microsoft PowerPoint..." },
 ];
-let selectedSlideIdx = 0;
-
-async function initPresentationUniverse() {
-  try {
-    const info = await api("/api/universe/stats");
-    const st = info.stats;
-    document.getElementById("universeCounts").textContent =
-      `${st.themes} Themes • ${st.layouts} Layouts • ${st.infographics} Infographics • ${st.chart_styles} Charts • ${st.frameworks} Frameworks`;
-    document.getElementById("universeCategory").innerHTML =
-      `<option value="">All ${st.categories} Categories</option>` + info.categories.map((c) => `<option value="${c}">${c}</option>`).join("");
-    const layouts = await api("/api/universe/catalog?kind=layouts&limit=100");
-    document.getElementById("slideEditLayout").innerHTML =
-      `<option value="">Auto-Match Layout</option>` + layouts.map((l) => `<option value="${l.id}">${l.name}</option>`).join("");
-    await loadUniverseThemes();
-    renderSlideList();
-    refreshPptMcpStatus();
-  } catch (e) {}
-}
 
 async function refreshPptMcpStatus() {
   try {
     const s = await api("/api/pitch/ppt-mcp/status");
-    document.getElementById("pptAppStatus").textContent = s.powerpoint_installed ? "PowerPoint: Installed" : "PowerPoint: Not Installed";
-    document.getElementById("pptMcpStatus").textContent = s.mcp_connected ? `MCP: Connected (${s.mcp_tools_count} tools)` : "MCP: Disconnected";
+    const appEl = document.getElementById("pptAppStatus");
+    const mcpEl = document.getElementById("pptMcpStatus");
+    const permEl = document.getElementById("presPermissionNotice");
+    if (appEl) appEl.textContent = s.powerpoint_installed ? "PowerPoint: Available" : "PowerPoint: Missing";
+    if (mcpEl) mcpEl.textContent = s.mcp_connected ? "PowerPoint MCP: Connected" : "PowerPoint MCP: Disconnected";
+    if (permEl) {
+      if (s.full_disk_access === false && s.permission_error) {
+        permEl.classList.remove("hidden");
+        permEl.textContent = s.permission_error;
+      } else {
+        permEl.classList.add("hidden");
+      }
+    }
   } catch (e) {}
 }
 
-async function generatePitchWithMode() {
-  const mode = document.getElementById("pitchGenMode").value;
-  const prog = document.getElementById("pptGenProgress");
+function usePresentationExample(text) {
+  const box = document.getElementById("presPrompt");
+  if (box) {
+    box.value = text;
+    box.focus();
+  }
+}
+
+function _renderPresentationSuccess(res) {
   const out = document.getElementById("pitchOutput");
+  const pptxUrl = res.download_url || `/api/outputs/download?path=${encodeURIComponent(res.filepath)}`;
+  const pdfUrl = res.pdf_download_url || (res.pdf_filepath ? `/api/outputs/download?path=${encodeURIComponent(res.pdf_filepath)}` : null);
+  const reportUrl = res.report_download_url || (res.report_path ? `/api/outputs/download?path=${encodeURIComponent(res.report_path)}` : null);
+  const design = res.design || {};
+  const brief = res.brief || {};
+  const qc = res.quality_control || {};
+  const slidesHtml = (res.slides || []).map((s) => `
+    <div class="file-item" style="align-items:flex-start;">
+      <div>
+        <strong>${s.slide_index}. ${s.title}</strong>
+        <small class="muted"> (${s.visual_type || "content"}${s.chart ? " + chart" : ""}${s.table ? " + table" : ""})</small>
+        <div class="muted" style="font-size:12px; margin-top:4px;">${(s.bullets || []).slice(0, 2).join(" • ")}</div>
+      </div>
+    </div>
+  `).join("");
+
   out.classList.remove("hidden");
-  prog.textContent = mode === "powerpoint_mcp" ? "Sending to PowerPoint MCP..." : "Rendering via python-pptx...";
-  out.innerHTML = prog.textContent;
+  out.innerHTML = `
+    <div class="row-actions" style="margin-top:0;">
+      <div>
+        <h3>${res.title || "Presentation Ready"}</h3>
+        <p class="muted">${brief.category_label || "Presentation"} • Audience: ${brief.audience || "General"} • ${res.slide_count} Slides • Engine: <code>${res.engine}</code></p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-primary btn-sm" onclick="openPresentationInPowerPoint('${String(res.filepath).replace(/'/g, "\\'")}')">Open in PowerPoint</button>
+        <a class="btn-ghost btn-sm" style="text-decoration:none; display:inline-flex; align-items:center;" href="${pptxUrl}">Download PPTX</a>
+        ${pdfUrl ? `<a class="btn-ghost btn-sm" style="text-decoration:none; display:inline-flex; align-items:center;" href="${pdfUrl}">Download PDF</a>` : ""}
+        ${reportUrl ? `<a class="btn-ghost btn-sm" style="text-decoration:none; display:inline-flex; align-items:center;" href="${reportUrl}">Report</a>` : ""}
+      </div>
+    </div>
+    <div class="mt-12" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+      <span class="chip">Design: ${design.theme_name || "Custom"} (${design.visual_system || ""})</span>
+      <span class="chip">Charts: ${qc.charts_count || 0} | Tables: ${qc.tables_count || 0}</span>
+      <span class="chip">Auto-Repairs: ${qc.repairs_count || 0}</span>
+      <span class="chip">Model: ${(res.models_used && res.models_used.primary) || "qwen3:8b"}</span>
+    </div>
+    <p class="muted mt-12">Saved Folder: <code>${res.run_dir || res.filepath}</code></p>
+    <h4 class="mt-12">Generated Slide Deck Outline</h4>
+    <div class="file-list mt-12">${slidesHtml}</div>
+  `;
+}
+
+async function generateAIPresentation() {
+  const promptEl = document.getElementById("presPrompt");
+  const prompt = (promptEl ? promptEl.value : "").trim();
+  if (!prompt) {
+    alert("Please describe the presentation you want to create.");
+    return;
+  }
+
+  const btn = document.getElementById("presGenerateBtn");
+  const progChip = document.getElementById("pptGenProgress");
+  const progBox = document.getElementById("presProgressBox");
+  const progStep = document.getElementById("presProgressStep");
+  const progBar = document.getElementById("presProgressBar");
+  const out = document.getElementById("pitchOutput");
+
+  btn.disabled = true;
+  out.classList.add("hidden");
+  progBox.classList.remove("hidden");
+  progChip.textContent = "Generating...";
+
+  let stageIdx = 0;
+  progStep.textContent = _PRES_STAGES[0].text;
+  progBar.style.width = `${_PRES_STAGES[0].pct}%`;
+  const ticker = setInterval(() => {
+    if (stageIdx < _PRES_STAGES.length - 1) {
+      stageIdx += 1;
+      progStep.textContent = _PRES_STAGES[stageIdx].text;
+      progBar.style.width = `${_PRES_STAGES[stageIdx].pct}%`;
+    }
+  }, 4500);
+
   try {
-    const res = await api("/api/pitch/generate-with-mode", {
+    const resp = await fetch("/api/presentations/create", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ deck_spec: _buildUniversePayload(), mode }),
+      body: JSON.stringify({ prompt, render_engine: "powerpoint_mcp", use_vault: true }),
     });
-    prog.textContent = `Done (${res.engine})`;
-    const pptxUrl = res.download_url || `/api/outputs/download?path=${encodeURIComponent(res.filepath)}`;
-    let links = `<a href="${pptxUrl}">Download PPTX</a>`;
-    if (res.pdf_download_url || res.pdf_filepath) {
-      const pdfUrl = res.pdf_download_url || `/api/outputs/download?path=${encodeURIComponent(res.pdf_filepath)}`;
-      links += ` | <a href="${pdfUrl}">Download PDF</a>`;
+    const data = await resp.json();
+    clearInterval(ticker);
+
+    if (!resp.ok) {
+      progChip.textContent = "PowerPoint Blocked";
+      progBox.classList.add("hidden");
+      out.classList.remove("hidden");
+      const safeSpec = String(data.spec_path || "").replace(/'/g, "\\'");
+      out.innerHTML = `
+        <h3>Microsoft PowerPoint Save Failed</h3>
+        <p class="muted mt-12">${data.detail || "PowerPoint MCP execution failed."}</p>
+        ${data.spec_path ? `
+          <p class="muted mt-12">Your AI-generated outline, content, and report were preserved at <code>${data.spec_path}</code>.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+            <button class="btn-primary btn-sm" onclick="retrySavedPresentation('${safeSpec}', 'powerpoint_mcp')">Retry in Microsoft PowerPoint</button>
+            <button class="btn-ghost btn-sm" onclick="retrySavedPresentation('${safeSpec}', 'python_pptx')">Export via Offline python-pptx Fallback</button>
+            ${data.report_download_url ? `<a class="btn-ghost btn-sm" style="text-decoration:none; display:inline-flex; align-items:center;" href="${data.report_download_url}">Download Outline &amp; Report</a>` : ""}
+          </div>
+        ` : ""}
+      `;
+      return;
     }
-    out.innerHTML = `<h3>Generated via ${res.engine} (${res.slide_count} slides)</h3><p class="muted mt-12">Location: <code>${res.filepath}</code></p><p class="mt-12">${links}</p>`;
+
+    progBar.style.width = "100%";
+    progStep.textContent = "Complete! Presentation saved and verified.";
+    progChip.textContent = "Done";
+    _renderPresentationSuccess(data);
     loadRecentFiles();
   } catch (e) {
-    prog.textContent = "Blocked / Error";
-    out.innerHTML = `<h3>PowerPoint MCP Unavailable</h3><p class="muted mt-12">${e.message}</p><p class="muted mt-12">Switch Generation Mode to <strong>Offline Fallback (python-pptx Engine)</strong> to generate offline without Microsoft PowerPoint.</p>`;
+    clearInterval(ticker);
+    progChip.textContent = "Error";
+    progBox.classList.add("hidden");
+    out.classList.remove("hidden");
+    out.innerHTML = `<h3>Generation Error</h3><p class="muted mt-12">${e.message}</p>`;
+  } finally {
+    btn.disabled = false;
   }
 }
 
-async function loadUniverseThemes() {
-  const cat = document.getElementById("universeCategory").value;
-  const q = document.getElementById("universeSearch").value;
-  const params = new URLSearchParams({ kind: "themes", limit: "60" });
-  if (cat) params.set("category", cat);
-  if (q) params.set("q", q);
-  const themes = await api(`/api/universe/catalog?${params.toString()}`);
-  const sel = document.getElementById("universeThemeSelect");
-  sel.innerHTML = themes.map((t) => `<option value="${t.id}">[${t.category.split(" ")[0]}] ${t.name} (${t.visual_system})</option>`).join("");
-}
-
-function renderSlideList() {
-  const el = document.getElementById("pitchSlideList");
-  el.innerHTML = pitchSlides.map((s, i) => `
-    <div class="file-item" style="cursor:pointer; padding:8px; border-radius:6px; background:${i === selectedSlideIdx ? "var(--surface-2)" : "transparent"};" onclick="selectPitchSlide(${i})">
-      <span><strong>${i + 1}.</strong> ${s.title} <small class="muted">(${s.layout_id || "auto"})</small></span>
-    </div>`).join("");
-  if (pitchSlides[selectedSlideIdx]) {
-    const cur = pitchSlides[selectedSlideIdx];
-    document.getElementById("slideEditTitle").value = cur.title || "";
-    document.getElementById("slideEditLayout").value = cur.layout_id || "";
-    document.getElementById("slideEditBullets").value = (cur.bullets || []).join("\n");
-    document.getElementById("slideEditNotes").value = cur.notes || "";
-  }
-}
-
-function selectPitchSlide(i) { selectedSlideIdx = i; renderSlideList(); }
-function syncSelectedSlide() {
-  const cur = pitchSlides[selectedSlideIdx];
-  if (!cur) return;
-  cur.title = document.getElementById("slideEditTitle").value;
-  cur.layout_id = document.getElementById("slideEditLayout").value || undefined;
-  cur.bullets = document.getElementById("slideEditBullets").value.split("\n").filter((x) => x.trim());
-  cur.notes = document.getElementById("slideEditNotes").value;
-}
-function addPitchSlide() { pitchSlides.push({ title: "New Slide", bullets: ["Key point 1", "Key point 2"], notes: "" }); selectedSlideIdx = pitchSlides.length - 1; renderSlideList(); }
-function movePitchSlide(dir) {
-  const ni = selectedSlideIdx + dir;
-  if (ni < 0 || ni >= pitchSlides.length) return;
-  [pitchSlides[selectedSlideIdx], pitchSlides[ni]] = [pitchSlides[ni], pitchSlides[selectedSlideIdx]];
-  selectedSlideIdx = ni; renderSlideList();
-}
-function duplicatePitchSlide() {
-  const copy = JSON.parse(JSON.stringify(pitchSlides[selectedSlideIdx]));
-  copy.title += " (Copy)";
-  pitchSlides.splice(selectedSlideIdx + 1, 0, copy);
-  selectedSlideIdx++; renderSlideList();
-}
-function deletePitchSlide() {
-  if (pitchSlides.length <= 1) return;
-  pitchSlides.splice(selectedSlideIdx, 1);
-  selectedSlideIdx = Math.max(0, selectedSlideIdx - 1); renderSlideList();
-}
-function onThemeChanged() { /* Theme can be swapped without losing slide content */ }
-
-function _buildUniversePayload() {
-  const font = document.getElementById("pitchFontOverride").value;
-  const overrides = font ? { title_font: font, body_font: font } : undefined;
-  return {
-    deck_id: pitchDeckId,
-    title: document.getElementById("pitchTitle").value,
-    subtitle: document.getElementById("pitchSubtitle").value,
-    theme_id: document.getElementById("universeThemeSelect").value || "obsidian_emerald",
-    theme_overrides: overrides,
-    logo_path: pitchLogoPath,
-    slides: pitchSlides,
-  };
-}
-
-async function generateStoryDeck() {
-  const out = document.getElementById("pitchOutput"); out.classList.remove("hidden");
-  out.innerHTML = "Building 10-beat AI Storyline grounded in Knowledge Vault & Financial Studio...";
-  const res = await api("/api/universe/story", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title: document.getElementById("pitchTitle").value, concept: document.getElementById("pitchSubtitle").value, use_llm: true }),
-  });
-  pitchSlides = res.slides;
-  document.getElementById("universeThemeSelect").value = res.theme_id;
-  selectedSlideIdx = 0; renderSlideList();
-  out.innerHTML = `<h3>10-Beat Storyline Loaded (${res.slides.length} slides)</h3><p class="muted">Citations: ${(res.citations || []).join(", ") || "Working assumptions"}</p>`;
-}
-
-async function runPitchCoach() {
-  const out = document.getElementById("pitchOutput"); out.classList.remove("hidden");
-  out.innerHTML = "Generating Presentation Coach (script, timings, judge Q&A, weaknesses)...";
-  const res = await api("/api/universe/coach", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ deck_spec: _buildUniversePayload(), duration_minutes: 10, use_llm: true }),
-  });
-  const qaHtml = res.judge_qa.map((q) => `<div class="file-item"><div><strong>Q: ${q.question}</strong><br><span class="muted">A: ${q.strong_answer}</span></div></div>`).join("");
-  out.innerHTML = `<h3>Presentation Coach (${res.total_slides} slides • ${res.target_duration_minutes} min)</h3>
-    <h4 class="mt-12">Likely Judge Questions & Answers</h4>${qaHtml}
-    <h4 class="mt-12">Weaknesses Judges May Probe</h4><p class="muted">${res.potential_weaknesses.join(" | ")}</p>
-    <h4 class="mt-12">Full Script</h4><pre class="md-out mt-12">${res.full_script}</pre>`;
-}
-
-async function recommendPitchTheme() {
-  const res = await api("/api/universe/match", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ purpose: document.getElementById("pitchTitle").value, context: document.getElementById("pitchSubtitle").value }),
-  });
-  document.getElementById("universeThemeSelect").value = res.recommended_theme.id;
+async function retrySavedPresentation(specPath, renderEngine) {
+  const progChip = document.getElementById("pptGenProgress");
   const out = document.getElementById("pitchOutput");
-  out.classList.remove("hidden");
-  out.innerHTML = `<h3>Recommended Theme: ${res.recommended_theme.name}</h3><p class="muted">${res.recommended_theme.visual_system} (${res.recommended_theme.category})</p>`;
+  progChip.textContent = renderEngine === "powerpoint_mcp" ? "Retrying PowerPoint..." : "Exporting Fallback...";
+  try {
+    const res = await api("/api/presentations/retry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ spec_path: specPath, render_engine: renderEngine }),
+    });
+    progChip.textContent = "Done";
+    _renderPresentationSuccess(res);
+    loadRecentFiles();
+  } catch (e) {
+    progChip.textContent = "Retry Failed";
+    out.innerHTML = `<h3>Retry Failed (${renderEngine})</h3><p class="muted mt-12">${e.message}</p>`;
+  }
 }
 
-async function uploadPitchLogo() {
-  const f = document.getElementById("pitchLogoFile").files[0];
-  if (!f) return;
-  const fd = new FormData(); fd.append("file", f);
-  const res = await api("/api/universe/logo", { method: "POST", body: fd });
-  pitchLogoPath = res.logo_path;
-  document.getElementById("pitchLogoStatus").textContent = "Logo attached!";
-}
-
-async function regenerateSelectedSlide() {
-  const cur = pitchSlides[selectedSlideIdx];
-  const res = await api("/api/universe/regenerate-slide", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ deck_title: document.getElementById("pitchTitle").value, slide_title: cur.title, current_bullets: cur.bullets }),
-  });
-  cur.title = res.title || cur.title; cur.bullets = res.bullets || cur.bullets; cur.notes = res.notes || cur.notes;
-  renderSlideList();
-}
-
-async function savePitchVersion() {
-  const res = await api(`/api/universe/versions/${pitchDeckId}`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ deck_spec: _buildUniversePayload(), note: "Editor snapshot" }),
-  });
-  const out = document.getElementById("pitchOutput"); out.classList.remove("hidden");
-  out.innerHTML = `Saved Version #${res.version} for deck <code>${res.deck_id}</code>.`;
-}
-
-async function auditPitchDeck() {
-  const q = await api("/api/universe/audit", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(_buildUniversePayload()),
-  });
-  const out = document.getElementById("pitchOutput"); out.classList.remove("hidden");
-  out.innerHTML = `<h3>Quality Score: ${q.quality_score}/100 (Passed: ${q.passed})</h3>` +
-    (q.issues.length ? q.issues.map((i) => `<div class="file-item"><span>[Slide ${i.slide} • ${i.severity}] ${i.message}</span><small class="muted">${i.actionable_fix}</small></div>`).join("") : '<p class="muted mt-12">Zero quality issues detected.</p>');
-}
-
-async function renderThemedPptx() {
-  const out = document.getElementById("pitchOutput"); out.classList.remove("hidden");
-  out.innerHTML = "Rendering native editable PPTX & running quality audit...";
-  const res = await api("/api/universe/render", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(_buildUniversePayload()),
-  });
-  out.innerHTML = `<h3>PPTX Ready (${res.theme_name} • ${res.slide_count} slides • Quality: ${res.quality.quality_score}/100)</h3>
-    <p class="mt-12"><a href="/api/outputs/download?path=${encodeURIComponent(res.filepath)}">Download Editable PPTX</a></p>`;
-  loadRecentFiles();
+async function openPresentationInPowerPoint(filepath) {
+  try {
+    await api("/api/presentations/open", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filepath }),
+    });
+  } catch (e) {
+    alert(`Could not open in PowerPoint: ${e.message}`);
+  }
 }
 
 async function exportPitchBundle() {
@@ -679,7 +670,7 @@ async function unloadAllModels() {
 // Boot
 refreshStatus();
 loadStartupModules();
-initPresentationUniverse();
+refreshPptMcpStatus();
 loadNecCases();
 loadNecWorkflows();
 loadVaultDocs();

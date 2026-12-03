@@ -30,7 +30,7 @@
         <button class="nav-item" data-tab="ask">Ask V</button>
         <button class="nav-item" data-tab="research">Deep Research</button>
         <button class="nav-item" data-tab="startup">Startup Lab</button>
-        <button class="nav-item" data-tab="pitch">Pitch Studio</button>
+        <button class="nav-item" data-tab="pitch">AI Presentations</button>
         <button class="nav-item" data-tab="finance">Financial Studio</button>
         <button class="nav-item" data-tab="nec">NEC Battle Mode</button>
         <button class="nav-item" data-tab="vault">Knowledge Vault</button>
@@ -74,7 +74,7 @@
                 <button class="quick-btn" onclick="switchTab('nec')">NEC Battle Mode<br><small>20 cases + 15/30/60m timer</small></button>
                 <button class="quick-btn" onclick="switchTab('research')">Deep Research<br><small>Local citations & gap analysis</small></button>
                 <button class="quick-btn" onclick="switchTab('finance')">Financial Studio<br><small>P&L, unit economics & XLSX</small></button>
-                <button class="quick-btn" onclick="switchTab('pitch')">Pitch Studio<br><small>Editable PPTX, DOCX & PDF</small></button>
+                <button class="quick-btn" onclick="switchTab('pitch')">AI Presentations<br><small>Offline Ollama + PowerPoint</small></button>
               </div>
             </div>
             <div class="card">
@@ -142,100 +142,49 @@
           <div id="startupOutput" class="card mt-20 hidden"></div>
         </section>
 
-        <!-- 5. PITCH STUDIO (PRESENTATION UNIVERSE EDITOR) -->
+        <!-- 5. AI PRESENTATION CREATOR (REPLACES OLD PITCH DESK) -->
         <section id="tab-pitch" class="tab-panel">
           <div class="card">
             <div class="row-actions" style="margin-top:0;">
               <div>
-                <h3>Pitch Studio — Presentation Universe & Editor</h3>
-                <p class="muted" id="universeCounts">Loading Template Universe...</p>
+                <h3>AI Presentation Creator</h3>
+                <p class="muted">Describe any presentation in natural language. Local Ollama plans, designs, validates, and builds it in Microsoft PowerPoint — 100% offline.</p>
               </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="btn-sm btn-ghost" onclick="generateStoryDeck()">AI Storyline</button>
-                <button class="btn-sm btn-ghost" onclick="runPitchCoach()">Coach & Q&A</button>
-                <button class="btn-sm btn-ghost" onclick="recommendPitchTheme()">AI Match Theme</button>
-                <button class="btn-sm btn-ghost" onclick="auditPitchDeck()">Quality Check (6D)</button>
-                <button class="btn-sm btn-ghost" onclick="savePitchVersion()">Save Version</button>
-                <button class="btn-sm btn-primary" onclick="exportPitchBundle()">Export Full Bundle (PPTX/PDF/Handout/DOCX/XLSX)</button>
-              </div>
-            </div>
-
-            <!-- Theme Browser & Filter -->
-            <div class="form-grid mt-12">
-              <div>
-                <label>Category Filter (16 Categories)</label>
-                <select id="universeCategory" onchange="loadUniverseThemes()"><option value="">All Categories</option></select>
-              </div>
-              <div>
-                <label>Search Themes / Visual Systems</label>
-                <input id="universeSearch" type="text" placeholder="e.g., Swiss, Fintech, ESG, NEC..." oninput="loadUniverseThemes()" />
-              </div>
-              <div>
-                <label>Active Theme (Switch Without Losing Content)</label>
-                <select id="universeThemeSelect" onchange="onThemeChanged()"></select>
-              </div>
-            </div>
-
-            <div class="form-grid mt-12">
-              <div><label>Deck Title</label><input id="pitchTitle" type="text" value="Venture Alpha — Investor Pitch" /></div>
-              <div><label>Subtitle</label><input id="pitchSubtitle" type="text" value="Seed Round | NEC IIT Bombay Showcase" /></div>
-              <div>
-                <label>Title Font / Primary Color Override</label>
-                <div style="display:flex; gap:6px;">
-                  <select id="pitchFontOverride"><option value="">Theme Default Font</option><option>Helvetica Neue</option><option>Georgia</option><option>Arial</option><option>Calibri</option></select>
-                  <input id="pitchColorOverride" type="color" value="#10b981" style="width:48px; padding:2px;" title="Primary Color Override" />
-                </div>
-              </div>
-            </div>
-
-            <!-- Slide Editor Toolbar -->
-            <div class="row-actions" style="border-top:1px solid var(--border); padding-top:12px;">
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="btn-sm btn-ghost" onclick="addPitchSlide()">+ Add Slide</button>
-                <button class="btn-sm btn-ghost" onclick="movePitchSlide(-1)">Move Up</button>
-                <button class="btn-sm btn-ghost" onclick="movePitchSlide(1)">Move Down</button>
-                <button class="btn-sm btn-ghost" onclick="duplicatePitchSlide()">Duplicate</button>
-                <button class="btn-sm btn-ghost" onclick="deletePitchSlide()">Delete</button>
-                <button class="btn-sm btn-ghost" onclick="regenerateSelectedSlide()">AI Regenerate Slide</button>
-              </div>
-              <div style="display:flex; gap:8px; align-items:center;">
-                <input type="file" id="pitchLogoFile" accept="image/*" style="width:170px; font-size:11px;" />
-                <button class="btn-sm btn-ghost" onclick="uploadPitchLogo()">Upload Logo</button>
-              </div>
-            </div>
-
-            <div class="grid-2 mt-12">
-              <div>
-                <label>Slides (Click to Edit)</label>
-                <div id="pitchSlideList" class="file-list" style="max-height:260px; overflow-y:auto;"></div>
-              </div>
-              <div>
-                <label>Selected Slide Editor (Title, Layout, Bullets, Notes)</label>
-                <input id="slideEditTitle" type="text" placeholder="Slide Title" oninput="syncSelectedSlide()" />
-                <select id="slideEditLayout" class="mt-12" onchange="syncSelectedSlide()"></select>
-                <textarea id="slideEditBullets" rows="4" class="mt-12" placeholder="One bullet per line..." oninput="syncSelectedSlide()"></textarea>
-                <textarea id="slideEditNotes" rows="2" class="mt-12" placeholder="Speaker notes..." oninput="syncSelectedSlide()"></textarea>
-              </div>
-            </div>
-
-            <div class="row-actions" style="border-top:1px solid var(--border); padding-top:12px;">
-              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                <label style="margin:0;">Generation Mode:</label>
-                <select id="pitchGenMode" style="width:auto; min-width:260px;">
-                  <option value="powerpoint_mcp">Generate using Microsoft PowerPoint (Preferred)</option>
-                  <option value="python_pptx">Offline Fallback (python-pptx Engine)</option>
-                </select>
-                <button class="btn-primary" onclick="generatePitchWithMode()">Generate Presentation</button>
-              </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <span class="chip" id="presOllamaStatus">Ollama: Checking...</span>
+                <span class="chip" id="presQwenStatus">Qwen3:8B: Checking...</span>
                 <span class="chip" id="pptAppStatus">PowerPoint: Checking...</span>
-                <span class="chip" id="pptMcpStatus">MCP: Checking...</span>
-                <span class="chip" id="pptGenProgress">Idle</span>
+                <span class="chip" id="pptMcpStatus">PowerPoint MCP: Checking...</span>
+                <span class="chip" id="presOfflineStatus">Offline mode: Enabled</span>
+                <span class="chip" id="pptGenProgress">Ready</span>
               </div>
             </div>
-            <div class="row-actions">
-              <button class="btn-ghost" onclick="renderThemedPptx()">Render Editable PPTX + Quality Audit</button>
-              <span id="pitchLogoStatus" class="muted"></span>
+            <div id="presPermissionNotice" class="hidden mt-12" style="padding:10px 12px; border-radius:8px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); font-size:13px;"></div>
+
+            <div class="mt-12">
+              <label for="presPrompt">What presentation do you want to create?</label>
+              <textarea id="presPrompt" rows="5" placeholder="e.g., Create a 15-slide investor pitch deck for an AI startup, or prepare a detailed financial analysis presentation with charts and projections..."></textarea>
+            </div>
+
+            <div class="mt-12" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Create a 15-slide investor pitch deck for an AI startup.')">Investor Pitch (AI Startup)</button>
+              <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Make a professional presentation explaining quantum computing to engineering students.')">Quantum Computing (Academic)</button>
+              <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Create a business strategy presentation for a sustainable e-waste startup.')">E-Waste Strategy</button>
+              <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Prepare a detailed financial analysis presentation with charts and projections.')">Financial Analysis &amp; Charts</button>
+              <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Create a visually impressive presentation about India\'s semiconductor industry.')">India Semiconductor Industry</button>
+              <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Turn my Knowledge Vault material into a complete academic presentation.')">Knowledge Vault Deck</button>
+            </div>
+
+            <div class="row-actions mt-12" style="border-top:1px solid var(--border); padding-top:14px;">
+              <button id="presGenerateBtn" class="btn-primary" onclick="generateAIPresentation()">Generate Presentation</button>
+              <span class="muted" id="presEngineHint">Local Ollama (`qwen3:8b`) + Knowledge Vault + Microsoft PowerPoint MCP</span>
+            </div>
+
+            <div id="presProgressBox" class="mt-12 hidden" style="padding:12px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border);">
+              <div id="presProgressStep" style="font-size:13px; font-weight:600;">Initializing local AI pipeline...</div>
+              <div style="margin-top:8px; height:6px; background:rgba(255,255,255,0.08); border-radius:4px; overflow:hidden;">
+                <div id="presProgressBar" style="height:100%; width:10%; background:var(--accent, #10b981); transition:width 0.35s ease;"></div>
+              </div>
             </div>
           </div>
 

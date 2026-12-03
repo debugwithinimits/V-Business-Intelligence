@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from urllib.parse import urlparse
@@ -43,7 +43,14 @@ from presentations.generator import create_docx, create_pptx, export_to_pdf
 from presentations.coach import generate_coaching_package
 from presentations.ingestion import LicenseRejectionError, ingest_template_asset, list_ingested_assets
 from presentations.matcher import recommend_theme
-from presentations.ppt_mcp_client import PowerPointMCPError, generate_pitch_desk, probe_ppt_mcp_status
+from presentations.ai_creator import create_presentation_from_prompt, retry_presentation_from_saved_spec
+from presentations.ppt_mcp_client import (
+    PowerPointMCPError,
+    generate_pitch_desk,
+    open_in_powerpoint,
+    ppt_mcp_manager,
+    probe_ppt_mcp_status,
+)
 from presentations.quality_checker import audit_presentation
 from presentations.slide_engine import (
     export_full_presentation_bundle,
@@ -189,11 +196,35 @@ class SettingUpdateRequest(BaseModel):
     value: Any
 
 
-# --- Startup Hook: Index Permanent Knowledge Library if empty ---
+# --- Startup & Shutdown Hooks ---
 @app.on_event("startup")
 def on_startup() -> None:
     if retrieval_engine.stats()["total_documents"] == 0:
         retrieval_engine.index_directory(settings.KNOWLEDGE_LIBRARY_DIR)
+    # Auto-start local Ollama if installed and not already running
+    if not ollama_client.is_healthy():
+        ollama_bin = shutil.which("ollama")
+        if ollama_bin:
+            import subprocess
+            import time
+
+            subprocess.Popen(
+                [ollama_bin, "serve"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            for _ in range(15):
+                if ollama_client.is_healthy():
+                    break
+                time.sleep(1)
+    # Start single persistent PowerPoint MCP subprocess & stdio session
+    ppt_mcp_manager.ensure_started()
+
+
+@app.on_event("shutdown")
+def on_shutdown() -> None:
+    ppt_mcp_manager.stop()
 
 
 # --- UI Entry ---
@@ -211,15 +242,20 @@ def get_status() -> Dict[str, Any]:
     ollama_ok = ollama_client.is_healthy()
     models = ollama_client.list_models() if ollama_ok else []
     running = ollama_client.get_running_models() if ollama_ok else []
+    installed_names = [m.get("name") for m in models]
+    qwen8b_ok = any((n or "").startswith("qwen3:8b") for n in installed_names)
     active_model = db.get_setting("active_model", settings.DEFAULT_MODEL)
+    ppt_status = probe_ppt_mcp_status()
     return {
         "app": settings.APP_NAME,
         "version": settings.APP_VERSION,
         "offline_mode": settings.OFFLINE_MODE,
         "ollama_healthy": ollama_ok,
+        "qwen3_8b_available": qwen8b_ok,
         "active_model": active_model,
-        "installed_models": [m.get("name") for m in models],
+        "installed_models": installed_names,
         "running_models": [m.get("name") for m in running],
+        "powerpoint": ppt_status,
         "system": resource_manager.get_system_stats(),
         "knowledge": retrieval_engine.stats(),
         "generated_files_count": len(db.list_generated_files(limit=100)),
@@ -637,6 +673,76 @@ def api_pitch_generate_with_mode(req: PitchGenerateModeRequest) -> Dict[str, Any
         raise HTTPException(status_code=503, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+# --- Offline AI Presentation Creator (Replaces Old Pitch Desk) ---
+class AICreatePresentationRequest(BaseModel):
+    prompt: str
+    render_engine: str = "powerpoint_mcp"
+    use_vault: bool = True
+
+
+class AIRetryPresentationRequest(BaseModel):
+    spec_path: str
+    render_engine: str = "powerpoint_mcp"
+
+
+class OpenPowerPointRequest(BaseModel):
+    filepath: str
+
+
+@app.post("/api/presentations/create")
+def api_presentations_create(req: AICreatePresentationRequest) -> Any:
+    try:
+        return create_presentation_from_prompt(
+            prompt=req.prompt,
+            render_engine=req.render_engine,
+            use_vault=req.use_vault,
+        )
+    except PowerPointMCPError as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": str(exc),
+                "spec_path": getattr(exc, "spec_path", None),
+                "run_dir": getattr(exc, "run_dir", None),
+                "report_download_url": getattr(exc, "report_download_url", None),
+                "can_retry": bool(getattr(exc, "spec_path", None)),
+            },
+        )
+    except OllamaOfflineError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/presentations/retry")
+def api_presentations_retry(req: AIRetryPresentationRequest) -> Any:
+    try:
+        return retry_presentation_from_saved_spec(req.spec_path, render_engine=req.render_engine)
+    except PowerPointMCPError as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": str(exc),
+                "spec_path": req.spec_path,
+                "can_retry": True,
+            },
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/presentations/open")
+def api_presentations_open(req: OpenPowerPointRequest) -> Dict[str, Any]:
+    try:
+        return open_in_powerpoint(req.filepath)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except PowerPointMCPError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
 
 
 # --- NEC Battle Mode ---

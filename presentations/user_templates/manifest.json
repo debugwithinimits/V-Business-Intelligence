@@ -241,5 +241,59 @@
         "is_dark"
       ]
     }
+  },
+  {
+    "id": "ext_25409382",
+    "title": "Open Consulting Theme",
+    "format": "json",
+    "filepath": "/Users/parteekjoon/V-Business-Intelligence/presentations/user_templates/ext_25409382.json",
+    "source": "OpenRepo",
+    "url": "https://example.org/open",
+    "author": "Jane Doe",
+    "license": "CC-BY-4.0",
+    "attribution": "Open Consulting Theme by Jane Doe (CC-BY-4.0)",
+    "date_imported": "2026-12-03T21:40:46.642858+00:00",
+    "allows_modification": true,
+    "allows_redistribution": true,
+    "allows_commercial": true,
+    "is_bundled": false,
+    "user_owned": false,
+    "extra": {
+      "keys": [
+        "id",
+        "name",
+        "bg_hex",
+        "primary_hex",
+        "text_hex",
+        "is_dark"
+      ]
+    }
+  },
+  {
+    "id": "ext_9f300d45",
+    "title": "Open Consulting Theme",
+    "format": "json",
+    "filepath": "/Users/parteekjoon/V-Business-Intelligence/presentations/user_templates/ext_9f300d45.json",
+    "source": "OpenRepo",
+    "url": "https://example.org/open",
+    "author": "Jane Doe",
+    "license": "CC-BY-4.0",
+    "attribution": "Open Consulting Theme by Jane Doe (CC-BY-4.0)",
+    "date_imported": "2026-12-03T21:47:14.254136+00:00",
+    "allows_modification": true,
+    "allows_redistribution": true,
+    "allows_commercial": true,
+    "is_bundled": false,
+    "user_owned": false,
+    "extra": {
+      "keys": [
+        "id",
+        "name",
+        "bg_hex",
+        "primary_hex",
+        "text_hex",
+        "is_dark"
+      ]
+    }
   }
 ]

@@ -302,5 +302,81 @@
         }
       ]
     }
+  },
+  {
+    "version": 9,
+    "note": "Switched to Swiss Alabaster",
+    "saved_at": "2026-12-03T21:40:46.706097+00:00",
+    "spec": {
+      "deck_id": "test_ver_01",
+      "title": "Theme Switch Test",
+      "subtitle": "Validation",
+      "theme_id": "swiss_alabaster",
+      "slides": [
+        {
+          "title": "Problem",
+          "bullets": [
+            "High cost (Working Assumption)"
+          ],
+          "notes": "Speaker note 1"
+        },
+        {
+          "title": "Revenue (INR)",
+          "bullets": [
+            "INR 50L (Verified Engine)"
+          ],
+          "chart": {
+            "title": "Rev (INR Lakhs)",
+            "unit": "INR Lakhs",
+            "labels": [
+              "Q1",
+              "Q2"
+            ],
+            "values": [
+              10,
+              25
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "version": 10,
+    "note": "Switched to Swiss Alabaster",
+    "saved_at": "2026-12-03T21:47:14.288460+00:00",
+    "spec": {
+      "deck_id": "test_ver_01",
+      "title": "Theme Switch Test",
+      "subtitle": "Validation",
+      "theme_id": "swiss_alabaster",
+      "slides": [
+        {
+          "title": "Problem",
+          "bullets": [
+            "High cost (Working Assumption)"
+          ],
+          "notes": "Speaker note 1"
+        },
+        {
+          "title": "Revenue (INR)",
+          "bullets": [
+            "INR 50L (Verified Engine)"
+          ],
+          "chart": {
+            "title": "Rev (INR Lakhs)",
+            "unit": "INR Lakhs",
+            "labels": [
+              "Q1",
+              "Q2"
+            ],
+            "values": [
+              10,
+              25
+            ]
+          }
+        }
+      ]
+    }
   }
 ]
