@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V Business Intelligence — Offline AI Workstation</title>
+  <link rel="stylesheet" href="/static/styles.css?v=1.0.1" />
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => r.unregister());
+      });
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">V</div>
+        <div>
+          <div class="brand-title">V Business Intelligence</div>
+          <div class="brand-sub">Offline AI Workstation</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="navList">
+        <button class="nav-item active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-item" data-tab="ask">Ask V</button>
+        <button class="nav-item" data-tab="research">Deep Research</button>
+        <button class="nav-item" data-tab="startup">Startup Lab</button>
+        <button class="nav-item" data-tab="pitch">Pitch Studio</button>
+        <button class="nav-item" data-tab="finance">Financial Studio</button>
+        <button class="nav-item" data-tab="nec">NEC Battle Mode</button>
+        <button class="nav-item" data-tab="vault">Knowledge Vault</button>
+        <button class="nav-item" data-tab="training">Training Lab</button>
+        <button class="nav-item" data-tab="settings">Settings</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="offlineBadge">OFFLINE MODE ACTIVE</div>
+        <div class="mini-stat" id="sidebarRam">RAM: -- / 16 GB</div>
+        <div class="mini-stat" id="sidebarModel">Model: --</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <header class="topbar">
+        <h1 id="pageTitle">Dashboard</h1>
+        <div class="topbar-metrics">
+          <span class="chip" id="topOllama">Ollama: Checking...</span>
+          <span class="chip" id="topRam">RAM: --%</span>
+          <span class="chip" id="topVault">Vault: -- docs</span>
+          <button class="btn-sm btn-ghost" onclick="refreshStatus()">Refresh</button>
+        </div>
+      </header>
+
+      <div class="content-area">
+        <!-- 1. DASHBOARD -->
+        <section id="tab-dashboard" class="tab-panel active">
+          <div class="grid-4">
+            <div class="card stat-card"><div class="stat-label">Active Local Model</div><div class="stat-val" id="dashModel">--</div></div>
+            <div class="card stat-card"><div class="stat-label">Unified Memory</div><div class="stat-val" id="dashRam">--</div></div>
+            <div class="card stat-card"><div class="stat-label">Knowledge Vault</div><div class="stat-val" id="dashDocs">--</div></div>
+            <div class="card stat-card"><div class="stat-label">Generated Files</div><div class="stat-val" id="dashFiles">--</div></div>
+          </div>
+
+          <div class="grid-2 mt-20">
+            <div class="card">
+              <h3>Quick Launch Modules</h3>
+              <div class="quick-grid">
+                <button class="quick-btn" onclick="switchTab('nec')">NEC Battle Mode<br><small>20 cases + 15/30/60m timer</small></button>
+                <button class="quick-btn" onclick="switchTab('research')">Deep Research<br><small>Local citations & gap analysis</small></button>
+                <button class="quick-btn" onclick="switchTab('finance')">Financial Studio<br><small>P&L, unit economics & XLSX</small></button>
+                <button class="quick-btn" onclick="switchTab('pitch')">Pitch Studio<br><small>Editable PPTX, DOCX & PDF</small></button>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Recent Generated Deliverables</h3>
+              <div id="recentFilesList" class="file-list">Loading...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. ASK V -->
+        <section id="tab-ask" class="tab-panel">
+          <div class="card chat-container">
+            <div class="chat-header">
+              <label><input type="checkbox" id="askUseRag" checked /> Ground answers in Knowledge Vault (Local RAG)</label>
+              <button class="btn-sm btn-ghost" onclick="clearChat()">New Chat</button>
+            </div>
+            <div id="chatMessages" class="chat-messages">
+              <div class="msg assistant">Welcome to <strong>V Business Intelligence</strong>. Ask any business, startup, finance, or NEC strategy question—100% offline.</div>
+            </div>
+            <div class="chat-input-row">
+              <textarea id="askInput" rows="2" placeholder="Ask V about unit economics, Indian startup grants, NEC strategy..."></textarea>
+              <button class="btn-primary" onclick="sendAskV()">Send</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. DEEP RESEARCH -->
+        <section id="tab-research" class="tab-panel">
+          <div class="card">
+            <h3>Offline Deep Research Engine</h3>
+            <p class="muted">Decomposes your question, searches local documents, compares evidence, separates facts from assumptions, and identifies gaps.</p>
+            <textarea id="researchQuestion" rows="3" placeholder="e.g., How should a Tier-2 college E-Cell structure corporate sponsorships and measure ROI?"></textarea>
+            <div class="row-actions">
+              <label><input type="checkbox" id="researchDocx" /> Also export DOCX report</label>
+              <button class="btn-primary" onclick="runResearch()">Run Deep Research</button>
+            </div>
+          </div>
+          <div id="researchOutput" class="card mt-20 hidden"></div>
+        </section>
+
+        <!-- 4. STARTUP LAB -->
+        <section id="tab-startup" class="tab-panel">
+          <div class="card">
+            <h3>Startup Lab — 18 Specialist Frameworks</h3>
+            <div class="form-grid">
+              <div>
+                <label>Startup Name</label>
+                <input id="startupName" type="text" value="AgriPulse India" />
+              </div>
+              <div>
+                <label>Target Market</label>
+                <input id="startupMarket" type="text" value="India (Tier-2/3)" />
+              </div>
+              <div>
+                <label>Strategy Module</label>
+                <select id="startupModule"></select>
+              </div>
+            </div>
+            <label class="mt-12">Concept / Problem Description</label>
+            <textarea id="startupIdea" rows="3" placeholder="Describe your startup idea, target customer, and core problem..."></textarea>
+            <div class="row-actions">
+              <button class="btn-primary" onclick="runStartupModule()">Generate Analysis</button>
+            </div>
+          </div>
+          <div id="startupOutput" class="card mt-20 hidden"></div>
+        </section>
+
+        <!-- 5. PITCH STUDIO -->
+        <section id="tab-pitch" class="tab-panel">
+          <div class="card">
+            <h3>Pitch Studio — Editable PPTX & PDF Builder</h3>
+            <div class="form-grid">
+              <div><label>Deck Title</label><input id="pitchTitle" type="text" value="Venture Alpha — Investor Pitch" /></div>
+              <div><label>Subtitle</label><input id="pitchSubtitle" type="text" value="Seed Round | NEC IIT Bombay Showcase" /></div>
+              <div>
+                <label>Deck Type</label>
+                <select id="pitchType">
+                  <option value="pitch_deck">Investor Pitch Deck</option>
+                  <option value="sponsorship_proposal">Sponsorship Proposal</option>
+                  <option value="ecell_presentation">E-Cell Presentation</option>
+                  <option value="event_proposal">Event Proposal</option>
+                </select>
+              </div>
+            </div>
+            <label class="mt-12">Slides Specification (JSON array of {title, bullets})</label>
+            <textarea id="pitchSlidesJson" rows="7">[
+  {"title": "The Problem", "bullets": ["Smallholder farmers lose 28% of produce post-harvest", "Lack of affordable micro-cold storage in Tier-2 mandis"]},
+  {"title": "Our Solution", "bullets": ["Solar-assisted modular cold rooms on pay-per-kg model", "IoT spoilage alerts via WhatsApp"]},
+  {"title": "Traction & Financials", "bullets": ["3 pilot mandis onboarded", "Gross Margin: 62% | LTV:CAC = 4.2x"], "chart": {"title": "Projected Revenue (INR Lakhs)", "labels": ["Q1", "Q2", "Q3", "Q4"], "values": [4, 11, 22, 38]}}
+]</textarea>
+            <div class="row-actions">
+              <label><input type="checkbox" id="pitchExportPdf" checked /> Export PDF via LibreOffice</label>
+              <button class="btn-primary" onclick="generatePitch()">Build Presentation</button>
+            </div>
+          </div>
+          <div id="pitchOutput" class="card mt-20 hidden"></div>
+        </section>
+
+        <!-- 6. FINANCIAL STUDIO -->
+        <section id="tab-finance" class="tab-panel">
+          <div class="card">
+            <h3>Financial Studio — Deterministic Modeling & Excel Formulas</h3>
+            <div class="form-grid-4">
+              <div><label>Business Name</label><input id="finName" type="text" value="Venture Alpha" /></div>
+              <div><label>Months</label><input id="finMonths" type="number" value="12" /></div>
+              <div><label>Initial Cash (INR)</label><input id="finCash" type="number" value="500000" /></div>
+              <div><label>Starting Customers</label><input id="finStartCust" type="number" value="50" /></div>
+              <div><label>New Customers / Mo</label><input id="finNewCust" type="number" value="25" /></div>
+              <div><label>Monthly Churn (0-1)</label><input id="finChurn" type="number" step="0.01" value="0.04" /></div>
+              <div><label>Price / Unit (INR)</label><input id="finPrice" type="number" value="2000" /></div>
+              <div><label>Variable Cost / Unit</label><input id="finVarCost" type="number" value="500" /></div>
+              <div><label>Fixed OpEx / Mo</label><input id="finOpex" type="number" value="120000" /></div>
+              <div><label>Marketing Spend / Mo</label><input id="finMktg" type="number" value="40000" /></div>
+            </div>
+            <div class="row-actions">
+              <button class="btn-primary" onclick="runFinanceModel()">Compute & Export Excel (.xlsx)</button>
+            </div>
+          </div>
+          <div id="financeOutput" class="card mt-20 hidden"></div>
+        </section>
+
+        <!-- 7. NEC BATTLE MODE -->
+        <section id="tab-nec" class="tab-panel">
+          <div class="card">
+            <div class="nec-header">
+              <div>
+                <h3>NEC Competition Workspace — Guided & Quick-Access</h3>
+                <p class="muted">Edit & approve each stage before exporting. Financial numbers come directly from the Python finance engine.</p>
+              </div>
+              <div class="timer-box">
+                <div class="timer-display" id="necTimerDisplay">30:00</div>
+                <div class="timer-btns">
+                  <button class="btn-sm btn-ghost" onclick="setNecTimer(15)">15m</button>
+                  <button class="btn-sm btn-ghost" onclick="setNecTimer(30)">30m</button>
+                  <button class="btn-sm btn-ghost" onclick="setNecTimer(60)">60m</button>
+                  <button class="btn-sm btn-primary" onclick="toggleNecTimer()" id="necTimerBtn">Start</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Competition Quick-Access Mode -->
+            <div class="row-actions" style="border-top:1px solid var(--border); padding-top:12px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-sm btn-primary" onclick="startNewNecWorkflow()">New Challenge</button>
+                <select id="necSavedWorkflows" style="width:auto; min-width:190px;" onchange="continueNecWorkflow()">
+                  <option value="">Continue Challenge...</option>
+                </select>
+                <button class="btn-sm btn-ghost" onclick="switchTab('research')">Quick Research</button>
+                <button class="btn-sm btn-ghost" onclick="switchTab('finance')">Financial Calculator</button>
+                <button class="btn-sm btn-ghost" onclick="runNecWorkflowStage(4)">Generate Presentation</button>
+                <button class="btn-sm btn-primary" onclick="exportNecWorkflowAll()">Export All Files</button>
+              </div>
+            </div>
+
+            <div class="form-grid mt-12">
+              <div>
+                <label>Battle Mode</label>
+                <select id="necMode">
+                  <option value="case_solver">Case Solver</option>
+                  <option value="rapid_ideation">Rapid Ideation</option>
+                  <option value="sponsorship_strategist">Sponsorship Strategist</option>
+                  <option value="event_architect">Event Architect</option>
+                  <option value="financial_analyst">Financial Analyst</option>
+                  <option value="timed_practice">Timed Practice</option>
+                </select>
+              </div>
+              <div>
+                <label>Select Practice Case (20 Cases)</label>
+                <select id="necCaseSelect" onchange="onNecCaseSelected()"></select>
+              </div>
+              <div>
+                <label>Challenge Title</label>
+                <input id="necTitleInput" type="text" value="NEC Competition Challenge" />
+              </div>
+            </div>
+            <label class="mt-12">Challenge Prompt (Editable)</label>
+            <textarea id="necPrompt" rows="3"></textarea>
+            <div class="row-actions">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-ghost" onclick="runNecWorkflowStage(1)">Stage 1: Problem & Research</button>
+                <button class="btn-ghost" onclick="runNecWorkflowStage(2)">Stage 2: Solutions & Selection</button>
+                <button class="btn-ghost" onclick="runNecWorkflowStage(3)">Stage 3: Roadmap, Finance & Risk</button>
+                <button class="btn-ghost" onclick="runNecWorkflowStage(4)">Stage 4: 11-Slide Pitch Draft</button>
+              </div>
+              <button class="btn-ghost" onclick="solveNecCase()">One-Shot Quick Solve</button>
+            </div>
+          </div>
+
+          <!-- Staged Editor & Approval -->
+          <div id="necStageEditor" class="card mt-20 hidden">
+            <div class="row-actions" style="margin-top:0;">
+              <h3 id="necStageTitle">Stage 1 Review & Edit</h3>
+              <span class="chip" id="necWorkflowStatus">Draft</span>
+            </div>
+            <p class="muted mt-12">Review or edit the structured stage output below, then approve to proceed.</p>
+            <textarea id="necStageJsonEditor" rows="12" class="mt-12"></textarea>
+            <div class="row-actions">
+              <button class="btn-primary" onclick="approveNecStage()">Approve & Save Stage</button>
+              <button class="btn-primary" onclick="exportNecWorkflowAll()">Export Final PPTX + XLSX + PDF</button>
+            </div>
+          </div>
+
+          <div id="necOutput" class="card mt-20 hidden"></div>
+        </section>
+
+        <!-- 8. KNOWLEDGE VAULT -->
+        <section id="tab-vault" class="tab-panel">
+          <div class="grid-2">
+            <div class="card">
+              <h3>Upload & Index Document</h3>
+              <p class="muted">Supports PDF (with Tesseract OCR), DOCX, TXT, MD, CSV, XLSX.</p>
+              <input type="file" id="vaultFile" />
+              <input type="text" id="vaultCategory" value="uploaded" placeholder="Category (e.g. nec, finance)" class="mt-12" />
+              <div class="row-actions">
+                <button class="btn-primary" onclick="uploadVaultDoc()">Upload & Index</button>
+                <button class="btn-ghost" onclick="reindexVault()">Reindex Library</button>
+              </div>
+              <div id="vaultUploadStatus" class="muted mt-12"></div>
+            </div>
+            <div class="card">
+              <h3>Hybrid Search Test (Semantic + BM25)</h3>
+              <input type="text" id="vaultSearchQuery" placeholder="Search e.g. LTV:CAC, SISFS grant, sponsorship tiers..." />
+              <div class="row-actions">
+                <button class="btn-primary" onclick="searchVault()">Search Vault</button>
+              </div>
+              <div id="vaultSearchResults" class="mt-12"></div>
+            </div>
+          </div>
+          <div class="card mt-20">
+            <h3>Indexed Documents</h3>
+            <div id="vaultDocsTable">Loading...</div>
+          </div>
+        </section>
+
+        <!-- 9. TRAINING LAB -->
+        <section id="tab-training" class="tab-panel">
+          <div class="card">
+            <h3>MLX-LM Training Lab (Apple Silicon LoRA)</h3>
+            <p class="muted">Automatically unloads Ollama models before fine-tuning to stay safely within 16 GB unified memory.</p>
+            <div class="row-actions">
+              <button class="btn-ghost" onclick="prepareStarterDataset()">1. Prepare Starter Business Dataset</button>
+              <button class="btn-primary" onclick="runTraining()">2. Run LoRA Experiment (20 iters)</button>
+            </div>
+            <div id="trainingStatus" class="mt-12"></div>
+          </div>
+          <div class="card mt-20">
+            <h3>Adapters & Training Runs</h3>
+            <div id="adaptersList">Loading...</div>
+          </div>
+        </section>
+
+        <!-- 10. SETTINGS -->
+        <section id="tab-settings" class="tab-panel">
+          <div class="card">
+            <h3>Model & Resource Management (16 GB M5)</h3>
+            <div class="form-grid">
+              <div>
+                <label>Active Local Ollama Model</label>
+                <select id="settingsModelSelect"></select>
+              </div>
+              <div class="row-actions">
+                <button class="btn-primary" onclick="saveActiveModel()">Set Active Model</button>
+                <button class="btn-ghost" onclick="runModelBenchmark()">Benchmark Model (8K ctx)</button>
+                <button class="btn-ghost" onclick="unloadAllModels()">Unload Models (Free RAM)</button>
+              </div>
+            </div>
+            <div id="benchmarkResult" class="mt-12"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/app.js?v=1.0.1"></script>
+</body>
+</html>

@@ -1,0 +1,423 @@
+{
+  "id": "5014312e-2620-48f2-945b-caf910909911",
+  "title": "Multi-City Inter-College E-Summit Sponsorship Consortium",
+  "mode": "sponsorship_strategist",
+  "prompt_text": "Five engineering college E-Cells in Western India want to pool their flagship E-Summits into a single regional sponsorship consortium reaching 12,000 students to attract national FinTech and SaaS sponsors.",
+  "current_stage": 4,
+  "updated_at": "2026-12-03T18:01:20.775198+00:00",
+  "created_at": "2026-12-03T18:00:09.918997+00:00",
+  "stages": {
+    "1": {
+      "problem_understanding": "Five engineering colleges in Western India want to pool their flagship E-Summits into a single regional sponsorship consortium to reach 12,000 students and attract national FinTech and SaaS sponsors. The consortium aims to create a unified platform for student entrepreneurship, leveraging shared resources and targeting a specific audience to maximize sponsorship revenue and impact.",
+      "underlying_issue": "The lack of a coordinated regional sponsorship strategy among engineering colleges in Western India leads to fragmented efforts, inefficient resource utilization, and limited appeal to national FinTech and SaaS sponsors. Each college operates independently, resulting in duplicated outreach, inconsistent branding, and reduced scalability for sponsor engagement.",
+      "stakeholders": [
+        "Engineering colleges in Western India (5 institutions)",
+        "National FinTech and SaaS sponsors",
+        "Students (12,000 target audience)",
+        "E-Cell leadership teams",
+        "Sponsorship and corporate partners",
+        "Alumni networks and mentorship providers"
+      ],
+      "local_research_insights": [
+        "Sponsorship tiers and deliverables are structured to provide targeted reach, brand affinity, hiring pipeline, product trials, or CSR/ESG impact (from [08_sponsorship_and_partnerships.md, p.1])",
+        "E-Cell organizational structure includes core verticals like Events & Competitions, Corporate & Sponsorship, Marketing & PR, Startup Incubation & Mentorship, and Operations, Finance & Logistics (from [07_ecell_and_event_management.md, p.1])",
+        "Sponsors prioritize ROI through metrics such as campus event reach, lead generation, and product trials, not charity (from [08_sponsorship_and_partnerships.md, p.1])",
+        "The consortium model can leverage shared resources to reduce costs and increase scalability for sponsor engagement (from [09_nec_iit_bombay_prep_guide.md, p.1])",
+        "Indian startup ecosystem frameworks like DPIIT, SISFS, and NIDHI-PRAYAS provide context for funding and regulatory environments (from [06_indian_startup_ecosystem_and_funding.md, p.1])"
+      ],
+      "citations": [
+        {
+          "filename": "09_nec_iit_bombay_prep_guide.md",
+          "page_number": 1,
+          "score": 0.7114
+        },
+        {
+          "filename": "08_sponsorship_and_partnerships.md",
+          "page_number": 1,
+          "score": 0.6996
+        },
+        {
+          "filename": "SOURCE_INVENTORY.md",
+          "page_number": 1,
+          "score": 0.6889
+        },
+        {
+          "filename": "SOURCE_INVENTORY.md",
+          "page_number": 1,
+          "score": 0.6889
+        },
+        {
+          "filename": "07_ecell_and_event_management.md",
+          "page_number": 1,
+          "score": 0.6816
+        }
+      ]
+    },
+    "2": {
+      "problem_understanding": "Five engineering colleges in Western India want to pool their flagship E-Summits into a single regional sponsorship consortium to reach 12,000 students and attract national FinTech and SaaS sponsors. The consortium aims to create a unified platform for student entrepreneurship, leveraging shared resources and targeting a specific audience to maximize sponsorship revenue and impact.",
+      "underlying_issue": "The lack of a coordinated regional sponsorship strategy among engineering colleges in Western India leads to fragmented efforts, inefficient resource utilization, and limited appeal to national FinTech and SaaS sponsors. Each college operates independently, resulting in duplicated outreach, inconsistent branding, and reduced scalability for sponsor engagement.",
+      "stakeholders": [
+        "Engineering colleges in Western India (5 institutions)",
+        "National FinTech and SaaS sponsors",
+        "Students (12,000 target audience)",
+        "E-Cell leadership teams",
+        "Sponsorship and corporate partners",
+        "Alumni networks and mentorship providers"
+      ],
+      "local_research_insights": [
+        "Sponsorship tiers and deliverables are structured to provide targeted reach, brand affinity, hiring pipeline, product trials, or CSR/ESG impact (from [08_sponsorship_and_partnerships.md, p.1])",
+        "E-Cell organizational structure includes core verticals like Events & Competitions, Corporate & Sponsorship, Marketing & PR, Startup Incubation & Mentorship, and Operations, Finance & Logistics (from [07_ecell_and_event_management.md, p.1])",
+        "Sponsors prioritize ROI through metrics such as campus event reach, lead generation, and product trials, not charity (from [08_sponsorship_and_partnerships.md, p.1])",
+        "The consortium model can leverage shared resources to reduce costs and increase scalability for sponsor engagement (from [09_nec_iit_bombay_prep_guide.md, p.1])",
+        "Indian startup ecosystem frameworks like DPIIT, SISFS, and NIDHI-PRAYAS provide context for funding and regulatory environments (from [06_indian_startup_ecosystem_and_funding.md, p.1])"
+      ],
+      "citations": [
+        {
+          "filename": "09_nec_iit_bombay_prep_guide.md",
+          "page_number": 1,
+          "score": 0.7114
+        },
+        {
+          "filename": "08_sponsorship_and_partnerships.md",
+          "page_number": 1,
+          "score": 0.6996
+        },
+        {
+          "filename": "SOURCE_INVENTORY.md",
+          "page_number": 1,
+          "score": 0.6889
+        },
+        {
+          "filename": "SOURCE_INVENTORY.md",
+          "page_number": 1,
+          "score": 0.6889
+        },
+        {
+          "filename": "07_ecell_and_event_management.md",
+          "page_number": 1,
+          "score": 0.6816
+        }
+      ]
+    },
+    "3": {
+      "execution_roadmap": [
+        "Form a consortium governance body with representatives from all 5 engineering colleges to establish unified sponsorship strategy and shared resource pools",
+        "Develop a standardized sponsorship tier structure with clear deliverables for FinTech and SaaS sponsors (e.g., 10,000+ student reach, 500+ product trials, 200+ qualified leads)",
+        "Create a centralized digital platform for sponsor engagement, student registration, and event management to reduce operational costs by 30%",
+        "Conduct a pilot phase with 2 colleges to test the consortium model, measure KPIs, and refine the sponsorship structure before full-scale implementation",
+        "Implement a shared marketing campaign targeting the 12,000 student audience with tailored messaging for FinTech and SaaS sponsors",
+        "Establish a transparent reporting mechanism for sponsors to track ROI metrics like lead generation, product trials, and campus engagement",
+        "Scale the model to all 5 colleges while maintaining quality control through regular consortium meetings and performance reviews"
+      ],
+      "budget_items": [
+        {
+          "item": "Consortium governance platform (digital)",
+          "cost_inr": 150000
+        },
+        {
+          "item": "Sponsorship tier development and deliverables documentation",
+          "cost_inr": 100000
+        },
+        {
+          "item": "Pilot phase (2 colleges)",
+          "cost_inr": 200000
+        },
+        {
+          "item": "Shared marketing campaign (digital)",
+          "cost_inr": 300000
+        },
+        {
+          "item": "Sponsor reporting dashboard",
+          "cost_inr": 120000
+        },
+        {
+          "item": "Monthly consortium coordination meetings",
+          "cost_inr": 50000
+        }
+      ],
+      "risks": [
+        {
+          "risk": "Inconsistent participation from colleges in the consortium",
+          "mitigation": "Implement mandatory participation clauses in the consortium agreement with clear penalties for non-compliance, and establish a shared resource pool that requires minimum contribution from each college"
+        },
+        {
+          "risk": "Sponsors may not perceive the consortium as a credible platform",
+          "mitigation": "Leverage existing E-Cell networks and alumni connections to build trust, and provide early-stage sponsor testimonials from pilot colleges"
+        },
+        {
+          "risk": "Over-reliance on a single sponsorship tier leading to revenue volatility",
+          "mitigation": "Diversify sponsorship tiers with clear differentiation in deliverables and pricing to cater to different sponsor segments (e.g., startups vs. enterprise)"
+        },
+        {
+          "risk": "Operational inefficiencies due to poor coordination between colleges",
+          "mitigation": "Use a centralized digital platform for event management and sponsor communication to ensure standardized processes across colleges"
+        }
+      ],
+      "kpis": [
+        "Student reach per sponsorship tier (target: 10,000+)",
+        "Product trials generated per sponsor (target: 500+)",
+        "Qualified leads per sponsorship tier (target: 200+)",
+        "Cost per acquisition (CAC) vs. target (7,500 INR)",
+        "LTV:CAC ratio (target: 146.66)",
+        "Payback period for sponsors (target: < 0.14 months)",
+        "Contribution margin (target: 55,000 INR)"
+      ],
+      "financial_outcomes": {
+        "total_revenue": 11868000.0,
+        "total_cogs": 3164800.0,
+        "total_gross_profit": 8703200.0,
+        "total_opex": 780000.0,
+        "total_net_profit": 5942400.0,
+        "ending_cash": 6092400.0,
+        "gross_margin_pct": 73.33,
+        "contribution_margin": 55000.0,
+        "cac": 7500.0,
+        "ltv": 1099950.0,
+        "ltv_cac_ratio": 146.66,
+        "payback_months": 0.14,
+        "breakeven_units_monthly": 1.2,
+        "breakeven_revenue_monthly": 88636.36,
+        "roi_pct": 3961.6
+      },
+      "financial_scenarios": {
+        "Worst": {
+          "total_revenue": 11868904.6,
+          "total_net_profit": 5875397.53,
+          "ending_cash": 6025397.53
+        },
+        "Base": {
+          "total_revenue": 11868904.6,
+          "total_net_profit": 5942897.53,
+          "ending_cash": 6092897.53
+        },
+        "Best": {
+          "total_revenue": 16079707.23,
+          "total_net_profit": 8281338.98,
+          "ending_cash": 8431338.98
+        }
+      }
+    },
+    "4": {
+      "slides": [
+        {
+          "title": "1. Problem",
+          "bullets": [
+            "Five engineering colleges in Western India want to pool their flagship E-Summits into a single regional sponsorship consortium to reach 12,000 students and attract national FinTech and SaaS sponsors. The consortium aims to create a unified platform for student entrepreneurship, leveraging shared resources and targeting a specific audience to maximize sponsorship revenue and imp",
+            "Root Cause: The lack of a coordinated regional sponsorship strategy among engineering colleges in Western India leads to fragmented efforts, inefficient resource utilization, and limited appeal to national FinTech and SaaS sponsors."
+          ]
+        },
+        {
+          "title": "2. Market Opportunity",
+          "bullets": [
+            "Bottom-up beachhead focus before broader expansion",
+            "Grounded in local Knowledge Vault market-sizing frameworks"
+          ]
+        },
+        {
+          "title": "3. Target Customer",
+          "bullets": [
+            "Key Stakeholders: Engineering colleges in Western India (5 institutions), National FinTech and SaaS sponsors, Students (12,000 target audience), E-Cell leadership teams, Sponsorship and corporate partners"
+          ]
+        },
+        {
+          "title": "4. Proposed Solution",
+          "bullets": [
+            "Selected Solution",
+            ""
+          ]
+        },
+        {
+          "title": "5. Business Model",
+          "bullets": [
+            "Clear value capture aligned with customer willingness to pay",
+            "Unit Contribution Margin: 55000.0 | Gross Margin: 73.33%"
+          ]
+        },
+        {
+          "title": "6. Competitive Advantage",
+          "bullets": [
+            "Differentiated execution and local partnerships"
+          ]
+        },
+        {
+          "title": "7. Financial Projections (Verified Engine)",
+          "bullets": [
+            "12-Mo Revenue: 11,868,000.0",
+            "Net Profit: 5,942,400.0",
+            "LTV:CAC = 146.66x | Payback = 0.14 mo",
+            "Break-Even: 1.2 units/mo"
+          ],
+          "chart": {
+            "title": "Scenario Comparison (Total Revenue)",
+            "labels": [
+              "Worst",
+              "Base",
+              "Best"
+            ],
+            "values": [
+              11868904.6,
+              11868904.6,
+              16079707.23
+            ]
+          }
+        },
+        {
+          "title": "8. Implementation",
+          "bullets": [
+            "Form a consortium governance body with representatives from all 5 engineering colleges to establish unified sponsorship strategy and shared resource pools",
+            "Develop a standardized sponsorship tier structure with clear deliverables for FinTech and SaaS sponsors (e.g., 10,000+ student reach, 500+ product trials, 200+ qualified leads)",
+            "Create a centralized digital platform for sponsor engagement, student registration, and event management to reduce operational costs by 30%",
+            "Conduct a pilot phase with 2 colleges to test the consortium model, measure KPIs, and refine the sponsorship structure before full-scale implementation",
+            "Implement a shared marketing campaign targeting the 12,000 student audience with tailored messaging for FinTech and SaaS sponsors"
+          ]
+        },
+        {
+          "title": "9. Risks",
+          "bullets": [
+            "Inconsistent participation from colleges in the consortium: Implement mandatory participation clauses in the consortium agreement with clear penalties for non-compliance, and establish a shared resource pool that requires minimum contribution from each college",
+            "Sponsors may not perceive the consortium as a credible platform: Leverage existing E-Cell networks and alumni connections to build trust, and provide early-stage sponsor testimonials from pilot colleges",
+            "Over-reliance on a single sponsorship tier leading to revenue volatility: Diversify sponsorship tiers with clear differentiation in deliverables and pricing to cater to different sponsor segments (e.g., startups vs. enterprise)",
+            "Operational inefficiencies due to poor coordination between colleges: Use a centralized digital platform for event management and sponsor communication to ensure standardized processes across colleges"
+          ]
+        },
+        {
+          "title": "10. Impact",
+          "bullets": [
+            "Student reach per sponsorship tier (target: 10,000+)",
+            "Product trials generated per sponsor (target: 500+)",
+            "Qualified leads per sponsorship tier (target: 200+)",
+            "Cost per acquisition (CAC) vs. target (7,500 INR)",
+            "LTV:CAC ratio (target: 146.66)"
+          ]
+        },
+        {
+          "title": "11. Closing Pitch",
+          "bullets": [
+            "Multi-City Inter-College E-Summit Sponsorship Consortium \u2014 Ready for execution",
+            "Clear milestones, verified unit economics, and risk-mitigated roadmap."
+          ]
+        }
+      ]
+    }
+  },
+  "approved_stages": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "finance_inputs": {
+    "business_name": "WestZone E-Summit Consortium",
+    "currency": "INR",
+    "months": 12,
+    "initial_cash": 150000.0,
+    "starting_customers": 5,
+    "monthly_new_customers": 2,
+    "monthly_churn_rate": 0.05,
+    "price_per_unit": 75000.0,
+    "variable_cost_per_unit": 20000.0,
+    "fixed_monthly_opex": 50000.0,
+    "monthly_marketing_spend": 15000.0,
+    "tax_rate": 0.25
+  },
+  "slides": [
+    {
+      "title": "1. Problem",
+      "bullets": [
+        "Five engineering colleges in Western India want to pool their flagship E-Summits into a single regional sponsorship consortium to reach 12,000 students and attract national FinTech and SaaS sponsors. The consortium aims to create a unified platform for student entrepreneurship, leveraging shared resources and targeting a specific audience to maximize sponsorship revenue and imp",
+        "Root Cause: The lack of a coordinated regional sponsorship strategy among engineering colleges in Western India leads to fragmented efforts, inefficient resource utilization, and limited appeal to national FinTech and SaaS sponsors."
+      ]
+    },
+    {
+      "title": "2. Market Opportunity",
+      "bullets": [
+        "Bottom-up beachhead focus before broader expansion",
+        "Grounded in local Knowledge Vault market-sizing frameworks"
+      ]
+    },
+    {
+      "title": "3. Target Customer",
+      "bullets": [
+        "Key Stakeholders: Engineering colleges in Western India (5 institutions), National FinTech and SaaS sponsors, Students (12,000 target audience), E-Cell leadership teams, Sponsorship and corporate partners"
+      ]
+    },
+    {
+      "title": "4. Proposed Solution",
+      "bullets": [
+        "Selected Solution",
+        ""
+      ]
+    },
+    {
+      "title": "5. Business Model",
+      "bullets": [
+        "Clear value capture aligned with customer willingness to pay",
+        "Unit Contribution Margin: 55000.0 | Gross Margin: 73.33%"
+      ]
+    },
+    {
+      "title": "6. Competitive Advantage",
+      "bullets": [
+        "Differentiated execution and local partnerships"
+      ]
+    },
+    {
+      "title": "7. Financial Projections (Verified Engine)",
+      "bullets": [
+        "12-Mo Revenue: 11,868,000.0",
+        "Net Profit: 5,942,400.0",
+        "LTV:CAC = 146.66x | Payback = 0.14 mo",
+        "Break-Even: 1.2 units/mo"
+      ],
+      "chart": {
+        "title": "Scenario Comparison (Total Revenue)",
+        "labels": [
+          "Worst",
+          "Base",
+          "Best"
+        ],
+        "values": [
+          11868904.6,
+          11868904.6,
+          16079707.23
+        ]
+      }
+    },
+    {
+      "title": "8. Implementation",
+      "bullets": [
+        "Form a consortium governance body with representatives from all 5 engineering colleges to establish unified sponsorship strategy and shared resource pools",
+        "Develop a standardized sponsorship tier structure with clear deliverables for FinTech and SaaS sponsors (e.g., 10,000+ student reach, 500+ product trials, 200+ qualified leads)",
+        "Create a centralized digital platform for sponsor engagement, student registration, and event management to reduce operational costs by 30%",
+        "Conduct a pilot phase with 2 colleges to test the consortium model, measure KPIs, and refine the sponsorship structure before full-scale implementation",
+        "Implement a shared marketing campaign targeting the 12,000 student audience with tailored messaging for FinTech and SaaS sponsors"
+      ]
+    },
+    {
+      "title": "9. Risks",
+      "bullets": [
+        "Inconsistent participation from colleges in the consortium: Implement mandatory participation clauses in the consortium agreement with clear penalties for non-compliance, and establish a shared resource pool that requires minimum contribution from each college",
+        "Sponsors may not perceive the consortium as a credible platform: Leverage existing E-Cell networks and alumni connections to build trust, and provide early-stage sponsor testimonials from pilot colleges",
+        "Over-reliance on a single sponsorship tier leading to revenue volatility: Diversify sponsorship tiers with clear differentiation in deliverables and pricing to cater to different sponsor segments (e.g., startups vs. enterprise)",
+        "Operational inefficiencies due to poor coordination between colleges: Use a centralized digital platform for event management and sponsor communication to ensure standardized processes across colleges"
+      ]
+    },
+    {
+      "title": "10. Impact",
+      "bullets": [
+        "Student reach per sponsorship tier (target: 10,000+)",
+        "Product trials generated per sponsor (target: 500+)",
+        "Qualified leads per sponsorship tier (target: 200+)",
+        "Cost per acquisition (CAC) vs. target (7,500 INR)",
+        "LTV:CAC ratio (target: 146.66)"
+      ]
+    },
+    {
+      "title": "11. Closing Pitch",
+      "bullets": [
+        "Multi-City Inter-College E-Summit Sponsorship Consortium \u2014 Ready for execution",
+        "Clear milestones, verified unit economics, and risk-mitigated roadmap."
+      ]
+    }
+  ]
+}

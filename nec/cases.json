@@ -1,0 +1,182 @@
+[
+  {
+    "id": "nec-01",
+    "title": "Zero-to-One Campus E-Cell Activation",
+    "category": "E-Cell Management",
+    "difficulty": "Medium",
+    "recommended_minutes": 30,
+    "prompt": "Your college has 4,000 students but zero active startup culture and only 8 members in the E-Cell. Design a 12-week transformation plan to build a 50-member E-Cell and launch 5 student-led prototypes on a total budget of INR 40,000.",
+    "constraints": ["Budget <= INR 40,000", "12-week semester timeline", "Must include faculty & alumni buy-in"]
+  },
+  {
+    "id": "nec-02",
+    "title": "Title Sponsorship for Flagship E-Summit",
+    "category": "Sponsorship Strategist",
+    "difficulty": "Hard",
+    "recommended_minutes": 30,
+    "prompt": "You are organizing a 2-day regional E-Summit expecting 1,800 attendees. Your target is to raise INR 4,50,000 in cash + in-kind sponsorships within 45 days. Build the sponsorship tier architecture, target brand list, ROI pitch, and outreach cadence.",
+    "constraints": ["45-day deadline", "INR 4.5 Lakh target", "Clear deliverable matrix per tier"]
+  },
+  {
+    "id": "nec-03",
+    "title": "Tier-2 City Cold-Chain AgriTech Venture",
+    "category": "Case Solver",
+    "difficulty": "Hard",
+    "recommended_minutes": 60,
+    "prompt": "Smallholder tomato and leafy-green farmers in Nashik lose 28% of produce post-harvest due to lack of affordable pre-cooling. Design a financially viable, asset-light micro-cold-storage B2B startup with unit economics and a 12-month pilot.",
+    "constraints": ["Farmer willingness to pay <= INR 1.5/kg", "Break-even within 18 months per unit"]
+  },
+  {
+    "id": "nec-04",
+    "title": "24-Hour Campus Startup Ideathon Blueprint",
+    "category": "Event Architect",
+    "difficulty": "Medium",
+    "recommended_minutes": 30,
+    "prompt": "Architect a 24-hour Startup Ideathon for 300 participants across 60 teams. Cover venue logistics, mentor-to-team ratio, judging workflow, food/AV budget, and post-event incubation funnel.",
+    "constraints": ["300 participants", "Budget INR 1,20,000", "Zero safety/overnight compliance gaps"]
+  },
+  {
+    "id": "nec-05",
+    "title": "Campus Peer-to-Peer Textbook & Lab Gear Rental",
+    "category": "Rapid Ideation",
+    "difficulty": "Easy",
+    "recommended_minutes": 15,
+    "prompt": "Engineering students spend INR 6,000/semester on textbooks and calculators used for only 4 months. Design a campus marketplace with trust/deposit mechanics and unit economics.",
+    "constraints": ["Commission <= 15%", "Zero-inventory marketplace model"]
+  },
+  {
+    "id": "nec-06",
+    "title": "MSME GST & Working Capital SaaS",
+    "category": "Case Solver",
+    "difficulty": "Hard",
+    "recommended_minutes": 60,
+    "prompt": "Kirana wholesalers and small manufacturers struggle with delayed B2B payments and GST reconciliation. Design a SaaS + invoice-discounting partnership model for Tier-2/3 MSMEs.",
+    "constraints": ["CAC <= INR 1,800", "LTV:CAC >= 3:1", "Vernacular-first onboarding"]
+  },
+  {
+    "id": "nec-07",
+    "title": "Reviving a Dormant Alumni Mentor Network",
+    "category": "E-Cell Management",
+    "difficulty": "Medium",
+    "recommended_minutes": 30,
+    "prompt": "Your institute has 15,000+ alumni but fewer than 5 engage with student startups. Create a structured Alumni Founder Guild and quarterly Demo Day without relying on cash honorariums.",
+    "constraints": ["Zero speaker fees", "Measurable mentor-startup match KPIs"]
+  },
+  {
+    "id": "nec-08",
+    "title": "EV Two-Wheeler Battery Swapping for Delivery Riders",
+    "category": "Financial Analyst",
+    "difficulty": "Hard",
+    "recommended_minutes": 60,
+    "prompt": "Model a battery-swapping micro-network for 200 gig-delivery riders in Pune. Determine station capex, swap pricing, utilization needed to break even, and payback period.",
+    "constraints": ["Swap price <= INR 75", "Grid + solar hybrid option"]
+  },
+  {
+    "id": "nec-09",
+    "title": "Regional Startup Expo & Investor Pitch Arena",
+    "category": "Event Architect",
+    "difficulty": "Medium",
+    "recommended_minutes": 30,
+    "prompt": "Design a 1-day Startup Expo featuring 35 early-stage startups and 12 angel investors. Include startup screening rubric, booth layout, 1-on-1 speed-dating schedule, and sponsor integration.",
+    "constraints": ["35 startups, 12 angels", "6-hour event window"]
+  },
+  {
+    "id": "nec-10",
+    "title": "In-Kind Sponsorship Optimization for Zero-Cash Budget",
+    "category": "Sponsorship Strategist",
+    "difficulty": "Easy",
+    "recommended_minutes": 15,
+    "prompt": "Your E-Cell has only INR 10,000 cash for a 200-student Speaker Conclave. Design an in-kind sponsorship strategy covering F&B, printing, cloud credits, swag, and media.",
+    "constraints": ["Cash spend <= INR 10,000", "At least 5 in-kind partners"]
+  },
+  {
+    "id": "nec-11",
+    "title": "AI Vernacular Skill-Testing for Blue-Collar Hiring",
+    "category": "Case Solver",
+    "difficulty": "Hard",
+    "recommended_minutes": 60,
+    "prompt": "Logistics and manufacturing firms face 45% 90-day attrition in blue-collar hires due to skill mismatch. Propose a voice-first regional-language screening platform with B2B SaaS pricing.",
+    "constraints": ["Works on low-end Android", "Per-hire fee <= INR 400"]
+  },
+  {
+    "id": "nec-12",
+    "title": "Sustainable Campus Packaging & Zero-Waste Canteen",
+    "category": "Rapid Ideation",
+    "difficulty": "Easy",
+    "recommended_minutes": 15,
+    "prompt": "College canteens generate 40 kg of single-use plastic daily. Design a deposit-returnable steel/bamboo container startup that is cost-neutral for canteen vendors.",
+    "constraints": ["Return rate >= 92%", "Vendor cost <= INR 2/meal"]
+  },
+  {
+    "id": "nec-13",
+    "title": "D2C Millet & High-Protein Hostel Snack Brand",
+    "category": "Financial Analyst",
+    "difficulty": "Medium",
+    "recommended_minutes": 30,
+    "prompt": "Launch a D2C + campus vending snack brand targeting hostel students. Build a 12-month P&L, COGS breakdown, gross margin, CAC, and break-even volume.",
+    "constraints": ["MRP INR 40/pack", "Gross margin >= 55%"]
+  },
+  {
+    "id": "nec-14",
+    "title": "Inter-College Startup League (Hub-and-Spoke)",
+    "category": "E-Cell Management",
+    "difficulty": "Hard",
+    "recommended_minutes": 60,
+    "prompt": "Your E-Cell wants to mentor 10 neighboring colleges that lack entrepreneurship cells. Design a hub-and-spoke fellowship, shared resource kit, and joint competition.",
+    "constraints": ["10 partner colleges", "6-month program", "Self-sustaining fee/sponsor model"]
+  },
+  {
+    "id": "nec-15",
+    "title": "FinTech Micro-Savings for First-Time Student Earners",
+    "category": "Case Solver",
+    "difficulty": "Medium",
+    "recommended_minutes": 30,
+    "prompt": "College freelancers and interns lack disciplined savings and credit history. Design a compliant UPI-linked round-up savings + financial literacy product partnered with an NBFC/bank.",
+    "constraints": ["RBI/SEBI compliance via partner", "CAC <= INR 150"]
+  },
+  {
+    "id": "nec-16",
+    "title": "Rural Tele-Diagnostics & Pharmacy Last-Mile Hub",
+    "category": "Case Solver",
+    "difficulty": "Hard",
+    "recommended_minutes": 60,
+    "prompt": "Design a hub-and-spoke rural health kiosk model partnering with local ASHA/pharmacy workers for basic blood tests and tele-consults in districts 40+ km from city hospitals.",
+    "constraints": ["Consult + basic test <= INR 250", "48-hour sample turnaround"]
+  },
+  {
+    "id": "nec-17",
+    "title": "Campus Tech-Transfer & Patent Commercialization Desk",
+    "category": "E-Cell Management",
+    "difficulty": "Medium",
+    "recommended_minutes": 30,
+    "prompt": "Your university files 30+ student/faculty patents yearly that sit idle on shelves. Design an E-Cell + TBI commercialization pipeline to spin out 4 deep-tech startups per year.",
+    "constraints": ["Clear IP-licensing split", "Links to NIDHI-PRAYAS / SISFS"]
+  },
+  {
+    "id": "nec-18",
+    "title": "B2B SaaS for Coaching Institutes (Hybrid Attendance & Analytics)",
+    "category": "Rapid Ideation",
+    "difficulty": "Easy",
+    "recommended_minutes": 15,
+    "prompt": "Small coaching centers (100-500 students) lose 20% of revenue to fee defaults and manual attendance. Pitch a lightweight SaaS solution with WhatsApp parent alerts.",
+    "constraints": ["Pricing INR 2,500/month", "15-minute onboarding"]
+  },
+  {
+    "id": "nec-19",
+    "title": "Corporate Innovation Challenge & Hackathon Sponsorship",
+    "category": "Sponsorship Strategist",
+    "difficulty": "Medium",
+    "recommended_minutes": 30,
+    "prompt": "Pitch a 48-hour Corporate Innovation Challenge to 3 mid-sized IT/FinTech companies where each pays INR 1,50,000 to sponsor a real problem statement and hire top finalists.",
+    "constraints": ["INR 1.5L per track", "Clear hiring & IP deliverables"]
+  },
+  {
+    "id": "nec-20",
+    "title": "Crisis Recovery: Venue & Sponsor Pullout 72 Hours Before Event",
+    "category": "Event Architect",
+    "difficulty": "Hard",
+    "recommended_minutes": 15,
+    "prompt": "Three days before your 600-person E-Summit, your main auditorium is flooded and your co-sponsor (INR 1,00,000) pulls out. Create a 72-hour war-room recovery plan.",
+    "constraints": ["72-hour window", "Zero cancellation", "Protect attendee NPS & remaining sponsors"]
+  }
+]

@@ -1,0 +1,394 @@
+{
+  "id": "650c5976-659f-4574-9ed3-d75a9752733f",
+  "title": "Campus Circular E-Waste & Refurbished Laptop Hub",
+  "mode": "case_solver",
+  "prompt_text": "University students and IT parks discard functional 3-year-old laptops while first-year engineering students struggle to afford reliable machines. Design a sustainable campus-linked refurbishment and leasing venture with INR 3 Lakh seed capital.",
+  "current_stage": 4,
+  "updated_at": "2026-12-03T17:59:10.808211+00:00",
+  "created_at": "2026-12-03T17:57:34.994842+00:00",
+  "stages": {
+    "1": {
+      "problem_understanding": "University students and IT parks discard functional 3-year-old laptops while first-year engineering students struggle to afford reliable machines, creating a gap in access to affordable, functional technology for education.",
+      "underlying_issue": "Lack of a sustainable system to repurpose and redistribute functional, older laptops within the campus ecosystem, leading to waste and unequal access to technology for students.",
+      "stakeholders": [
+        "University students (especially first-year engineering students)",
+        "IT parks and corporate campuses with surplus laptops",
+        "E-Cell and campus event management teams",
+        "Alumni networks and mentorship programs",
+        "Local IT service providers and refurbishment partners",
+        "Sponsors and in-kind partners (EdTech, FinTech, SaaS tools)",
+        "Campus administration and sustainability officers"
+      ],
+      "local_research_insights": [
+        "[07_ecell_and_event_management.md, p.1] - E-Cell can leverage its organizational structure to manage logistics, sponsorships, and marketing for a campus-linked refurbishment hub.",
+        "[09_nec_iit_bombay_prep_guide.md, p.1] - Structured case-solving frameworks and event execution can be used to design and implement the refurbishment and leasing model.",
+        "[10_case_study_and_pitch_rubric_guide.md, p.1] - Emphasizing impact, KPIs, and risk mitigation is critical for securing sponsorships and institutional support.",
+        "[08_sponsorship_and_partnerships.md, p.1] - In-kind partnerships (e.g., cloud credits, media coverage) can reduce cash outflow and increase scalability.",
+        "[pg_do_things_unscalable.md, p.1] - Starting with a narrow market (e.g., campus-specific) can help build a critical mass of users before scaling."
+      ],
+      "citations": [
+        {
+          "filename": "07_ecell_and_event_management.md",
+          "page_number": 1,
+          "score": 0.7706
+        },
+        {
+          "filename": "09_nec_iit_bombay_prep_guide.md",
+          "page_number": 1,
+          "score": 0.7176
+        },
+        {
+          "filename": "10_case_study_and_pitch_rubric_guide.md",
+          "page_number": 1,
+          "score": 0.6449
+        },
+        {
+          "filename": "08_sponsorship_and_partnerships.md",
+          "page_number": 1,
+          "score": 0.6412
+        },
+        {
+          "filename": "pg_do_things_unscalable.md",
+          "page_number": 1,
+          "score": 0.6209
+        }
+      ]
+    },
+    "2": {
+      "solutions": [
+        {
+          "name": "Campus Refurbished Laptop Leasing Hub",
+          "summary": "Establish a campus-based hub where students can lease refurbished laptops from surplus devices collected from IT parks and alumni. The hub will partner with local IT service providers for refurbishment and offer flexible leasing plans tailored for first-year engineering students.",
+          "feasibility_score_10": 8.5,
+          "impact_score_10": 9.0
+        },
+        {
+          "name": "E-Cell-Driven E-Waste Recycling & Redistribution Network",
+          "summary": "Leverage E-Cell's existing infrastructure to create a campus-wide e-waste collection and redistribution system. Functional laptops will be collected, refurbished, and distributed through E-Cell events and partnerships with alumni mentorship programs.",
+          "feasibility_score_10": 7.8,
+          "impact_score_10": 8.5
+        },
+        {
+          "name": "Partnership-Driven Refurbished Laptop Marketplace",
+          "summary": "Create a digital marketplace where IT parks and alumni can list refurbished laptops for sale or lease, with E-Cell managing the platform and ensuring affordability for students. In-kind sponsors can provide cloud credits or media exposure to support the platform.",
+          "feasibility_score_10": 8.2,
+          "impact_score_10": 8.8
+        }
+      ],
+      "comparison_notes": "The Campus Refurbished Laptop Leasing Hub offers the highest impact due to its direct focus on providing affordable, functional laptops to students, while also addressing e-waste. It is also highly feasible due to the existing campus infrastructure and potential for partnerships. The E-Cell-Driven Network is impactful but less feasible due to logistical and resource constraints. The Marketplace model is scalable but requires more external support and may not be as immediately impactful for students.",
+      "selected_solution": "Campus Refurbished Laptop Leasing Hub",
+      "selection_rationale": "The Campus Refurbished Laptop Leasing Hub is the strongest solution as it directly addresses the problem of unequal access to technology while also reducing e-waste. It leverages existing campus resources and partnerships, making it both feasible and impactful. The model is also scalable and can be supported by in-kind sponsorships, which aligns with the strategic goals of E-Cell and campus sustainability initiatives."
+    },
+    "3": {
+      "execution_roadmap": [
+        "Conduct a campus-wide survey to assess student needs and identify surplus laptops from IT parks and alumni.",
+        "Establish partnerships with local IT service providers for refurbishment and quality assurance.",
+        "Develop a leasing model with flexible payment plans tailored for first-year engineering students.",
+        "Set up the physical and digital infrastructure for the leasing hub, including a website and on-campus kiosk.",
+        "Launch a pilot program with a limited number of students to gather feedback and refine the model.",
+        "Scale the program based on pilot results, expanding to more students and potentially other campus departments.",
+        "Integrate the hub with E-Cell's events and alumni mentorship programs to enhance outreach and impact."
+      ],
+      "budget_items": [
+        {
+          "item": "Refurbishment Services",
+          "cost_inr": 250000
+        },
+        {
+          "item": "Leasing Platform Development",
+          "cost_inr": 150000
+        },
+        {
+          "item": "Marketing and Outreach",
+          "cost_inr": 100000
+        },
+        {
+          "item": "Staffing and Operations",
+          "cost_inr": 120000
+        },
+        {
+          "item": "Contingency Fund",
+          "cost_inr": 80000
+        }
+      ],
+      "risks": [
+        {
+          "risk": "Low student participation due to lack of awareness or trust in the program.",
+          "mitigation": "Launch a comprehensive awareness campaign through campus channels and partner with student organizations for promotion."
+        },
+        {
+          "risk": "High refurbishment costs or delays in processing surplus devices.",
+          "mitigation": "Negotiate bulk rates with IT service providers and establish a dedicated team to manage the refurbishment process."
+        },
+        {
+          "risk": "Inadequate financial support from sponsors or in-kind contributions.",
+          "mitigation": "Proactively engage potential sponsors and align the program with campus sustainability and E-Cell's strategic goals to secure support."
+        }
+      ],
+      "kpis": [
+        "Number of students who lease laptops within the first month",
+        "Percentage of laptops refurbished and distributed",
+        "Student satisfaction score from post-leasing surveys",
+        "Revenue generated from leasing and sales",
+        "Number of laptops collected from IT parks and alumni",
+        "Cost per unit (CPC) for refurbishment and leasing",
+        "Student retention rate for ongoing leasing plans",
+        "Number of E-Cell events integrated with the leasing hub"
+      ],
+      "financial_outcomes": {
+        "total_revenue": 1321788.0,
+        "total_cogs": 385521.5,
+        "total_gross_profit": 936266.5,
+        "total_opex": 684000.0,
+        "total_net_profit": 167196.52,
+        "ending_cash": 467196.52,
+        "gross_margin_pct": 70.83,
+        "contribution_margin": 850.0,
+        "cac": 800.0,
+        "ltv": 28332.0,
+        "ltv_cac_ratio": 35.41,
+        "payback_months": 0.94,
+        "breakeven_units_monthly": 67.1,
+        "breakeven_revenue_monthly": 80470.59,
+        "roi_pct": 55.73
+      },
+      "financial_scenarios": {
+        "Worst": {
+          "total_revenue": 1034614.07,
+          "total_net_profit": -62382.8,
+          "ending_cash": 237617.2
+        },
+        "Base": {
+          "total_revenue": 1321773.33,
+          "total_net_profit": 167187.64,
+          "ending_cash": 467187.64
+        },
+        "Best": {
+          "total_revenue": 1680722.4,
+          "total_net_profit": 384065.1,
+          "ending_cash": 684065.1
+        }
+      }
+    },
+    "4": {
+      "slides": [
+        {
+          "title": "1. Problem",
+          "bullets": [
+            "University students and IT parks discard functional 3-year-old laptops while first-year engineering students struggle to afford reliable machines, creating a gap in access to affordable, functional technology for education.",
+            "Root Cause: Lack of a sustainable system to repurpose and redistribute functional, older laptops within the campus ecosystem, leading to waste and unequal access to technology for students."
+          ]
+        },
+        {
+          "title": "2. Market Opportunity",
+          "bullets": [
+            "Bottom-up beachhead focus before broader expansion",
+            "Grounded in local Knowledge Vault market-sizing frameworks"
+          ]
+        },
+        {
+          "title": "3. Target Customer",
+          "bullets": [
+            "Key Stakeholders: University students (especially first-year engineering students), IT parks and corporate campuses with surplus laptops, E-Cell and campus event management teams, Alumni networks and mentorship programs, Local IT service providers and refurbishment partners"
+          ]
+        },
+        {
+          "title": "4. Proposed Solution",
+          "bullets": [
+            "Campus Refurbished Laptop Leasing Hub",
+            "The Campus Refurbished Laptop Leasing Hub is the strongest solution as it directly addresses the problem of unequal access to technology while also reducing e-waste. It leverages existing campus resources and partnerships, making it both feasible and impactful"
+          ]
+        },
+        {
+          "title": "5. Business Model",
+          "bullets": [
+            "Clear value capture aligned with customer willingness to pay",
+            "Unit Contribution Margin: 850.0 | Gross Margin: 70.83%"
+          ]
+        },
+        {
+          "title": "6. Competitive Advantage",
+          "bullets": [
+            "The Campus Refurbished Laptop Leasing Hub offers the highest impact due to its direct focus on providing affordable, functional laptops to students, while also addressing e-waste. It is also highly feasible due to the existing campus infrastructure and potential for partnerships. The E-Cell-Driven Network is impactful but less feasible due to logistical and resource constraints"
+          ]
+        },
+        {
+          "title": "7. Financial Projections (Verified Engine)",
+          "bullets": [
+            "12-Mo Revenue: 1,321,788.0",
+            "Net Profit: 167,196.52",
+            "LTV:CAC = 35.41x | Payback = 0.94 mo",
+            "Break-Even: 67.1 units/mo"
+          ],
+          "chart": {
+            "title": "Scenario Comparison (Total Revenue)",
+            "labels": [
+              "Worst",
+              "Base",
+              "Best"
+            ],
+            "values": [
+              1034614.07,
+              1321773.33,
+              1680722.4
+            ]
+          }
+        },
+        {
+          "title": "8. Implementation",
+          "bullets": [
+            "Conduct a campus-wide survey to assess student needs and identify surplus laptops from IT parks and alumni.",
+            "Establish partnerships with local IT service providers for refurbishment and quality assurance.",
+            "Develop a leasing model with flexible payment plans tailored for first-year engineering students.",
+            "Set up the physical and digital infrastructure for the leasing hub, including a website and on-campus kiosk.",
+            "Launch a pilot program with a limited number of students to gather feedback and refine the model."
+          ]
+        },
+        {
+          "title": "9. Risks",
+          "bullets": [
+            "Low student participation due to lack of awareness or trust in the program.: Launch a comprehensive awareness campaign through campus channels and partner with student organizations for promotion.",
+            "High refurbishment costs or delays in processing surplus devices.: Negotiate bulk rates with IT service providers and establish a dedicated team to manage the refurbishment process.",
+            "Inadequate financial support from sponsors or in-kind contributions.: Proactively engage potential sponsors and align the program with campus sustainability and E-Cell's strategic goals to secure support."
+          ]
+        },
+        {
+          "title": "10. Impact",
+          "bullets": [
+            "Number of students who lease laptops within the first month",
+            "Percentage of laptops refurbished and distributed",
+            "Student satisfaction score from post-leasing surveys",
+            "Revenue generated from leasing and sales",
+            "Number of laptops collected from IT parks and alumni"
+          ]
+        },
+        {
+          "title": "11. Closing Pitch",
+          "bullets": [
+            "Campus Circular E-Waste & Refurbished Laptop Hub \u2014 Ready for execution",
+            "Clear milestones, verified unit economics, and risk-mitigated roadmap."
+          ]
+        }
+      ]
+    }
+  },
+  "approved_stages": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "finance_inputs": {
+    "business_name": "ReCompute Campus",
+    "currency": "INR",
+    "months": 12,
+    "initial_cash": 300000.0,
+    "starting_customers": 20,
+    "monthly_new_customers": 15,
+    "monthly_churn_rate": 0.03,
+    "price_per_unit": 1200.0,
+    "variable_cost_per_unit": 350.0,
+    "fixed_monthly_opex": 45000.0,
+    "monthly_marketing_spend": 12000.0,
+    "tax_rate": 0.25
+  },
+  "slides": [
+    {
+      "title": "1. Problem",
+      "bullets": [
+        "University students and IT parks discard functional 3-year-old laptops while first-year engineering students struggle to afford reliable machines, creating a gap in access to affordable, functional technology for education.",
+        "Root Cause: Lack of a sustainable system to repurpose and redistribute functional, older laptops within the campus ecosystem, leading to waste and unequal access to technology for students."
+      ]
+    },
+    {
+      "title": "2. Market Opportunity",
+      "bullets": [
+        "Bottom-up beachhead focus before broader expansion",
+        "Grounded in local Knowledge Vault market-sizing frameworks"
+      ]
+    },
+    {
+      "title": "3. Target Customer",
+      "bullets": [
+        "Key Stakeholders: University students (especially first-year engineering students), IT parks and corporate campuses with surplus laptops, E-Cell and campus event management teams, Alumni networks and mentorship programs, Local IT service providers and refurbishment partners"
+      ]
+    },
+    {
+      "title": "4. Proposed Solution",
+      "bullets": [
+        "Campus Refurbished Laptop Leasing Hub",
+        "The Campus Refurbished Laptop Leasing Hub is the strongest solution as it directly addresses the problem of unequal access to technology while also reducing e-waste. It leverages existing campus resources and partnerships, making it both feasible and impactful"
+      ]
+    },
+    {
+      "title": "5. Business Model",
+      "bullets": [
+        "Clear value capture aligned with customer willingness to pay",
+        "Unit Contribution Margin: 850.0 | Gross Margin: 70.83%"
+      ]
+    },
+    {
+      "title": "6. Competitive Advantage",
+      "bullets": [
+        "The Campus Refurbished Laptop Leasing Hub offers the highest impact due to its direct focus on providing affordable, functional laptops to students, while also addressing e-waste. It is also highly feasible due to the existing campus infrastructure and potential for partnerships. The E-Cell-Driven Network is impactful but less feasible due to logistical and resource constraints"
+      ]
+    },
+    {
+      "title": "7. Financial Projections (Verified Engine)",
+      "bullets": [
+        "12-Mo Revenue: 1,321,788.0",
+        "Net Profit: 167,196.52",
+        "LTV:CAC = 35.41x | Payback = 0.94 mo",
+        "Break-Even: 67.1 units/mo"
+      ],
+      "chart": {
+        "title": "Scenario Comparison (Total Revenue)",
+        "labels": [
+          "Worst",
+          "Base",
+          "Best"
+        ],
+        "values": [
+          1034614.07,
+          1321773.33,
+          1680722.4
+        ]
+      }
+    },
+    {
+      "title": "8. Implementation",
+      "bullets": [
+        "Conduct a campus-wide survey to assess student needs and identify surplus laptops from IT parks and alumni.",
+        "Establish partnerships with local IT service providers for refurbishment and quality assurance.",
+        "Develop a leasing model with flexible payment plans tailored for first-year engineering students.",
+        "Set up the physical and digital infrastructure for the leasing hub, including a website and on-campus kiosk.",
+        "Launch a pilot program with a limited number of students to gather feedback and refine the model."
+      ]
+    },
+    {
+      "title": "9. Risks",
+      "bullets": [
+        "Low student participation due to lack of awareness or trust in the program.: Launch a comprehensive awareness campaign through campus channels and partner with student organizations for promotion.",
+        "High refurbishment costs or delays in processing surplus devices.: Negotiate bulk rates with IT service providers and establish a dedicated team to manage the refurbishment process.",
+        "Inadequate financial support from sponsors or in-kind contributions.: Proactively engage potential sponsors and align the program with campus sustainability and E-Cell's strategic goals to secure support."
+      ]
+    },
+    {
+      "title": "10. Impact",
+      "bullets": [
+        "Number of students who lease laptops within the first month",
+        "Percentage of laptops refurbished and distributed",
+        "Student satisfaction score from post-leasing surveys",
+        "Revenue generated from leasing and sales",
+        "Number of laptops collected from IT parks and alumni"
+      ]
+    },
+    {
+      "title": "11. Closing Pitch",
+      "bullets": [
+        "Campus Circular E-Waste & Refurbished Laptop Hub \u2014 Ready for execution",
+        "Clear milestones, verified unit economics, and risk-mitigated roadmap."
+      ]
+    }
+  ]
+}

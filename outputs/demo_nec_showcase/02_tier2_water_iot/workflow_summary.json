@@ -1,0 +1,386 @@
+{
+  "id": "c029babf-27fd-413a-968a-b7f1b9df2571",
+  "title": "Smart Borewell & Tanker Water Quality SaaS for Hostels",
+  "mode": "rapid_ideation",
+  "prompt_text": "Private hostels and PGs in Tier-2 college towns rely on irregular water tankers and borewells with high TDS/contamination risk. Design a B2B IoT + SaaS monitoring and automated RO-maintenance service.",
+  "current_stage": 4,
+  "updated_at": "2026-12-03T18:00:09.726202+00:00",
+  "created_at": "2026-12-03T17:59:11.312202+00:00",
+  "stages": {
+    "1": {
+      "problem_understanding": "Private hostels and PGs in Tier-2 college towns face unreliable water supply from tankers and borewells, leading to high TDS (Total Dissolved Solids) and contamination risks. This results in poor water quality that impacts student health and academic performance. The solution involves a B2B IoT + SaaS platform that monitors water quality in real-time and automates RO (Reverse Osmosis) maintenance to ensure safe drinking water.",
+      "underlying_issue": "The lack of real-time water quality monitoring and proactive maintenance for RO systems in hostels leads to health risks and financial losses due to frequent water contamination incidents and manual maintenance costs.",
+      "stakeholders": [
+        "Hostel management",
+        "Students",
+        "Water utility providers",
+        "Healthcare providers",
+        "Government health departments"
+      ],
+      "local_research_insights": [
+        "The problem statement is grounded in the real-world issue of irregular water tankers and borewells with high TDS/contamination risk in Tier-2 college towns (citing [08_sponsorship_and_partnerships.md, p.1])",
+        "The solution leverages IoT and SaaS for real-time monitoring and automated RO maintenance, addressing the specific needs of hostels (citing [10_case_study_and_pitch_rubric_guide.md, p.1])",
+        "The market sizing and pricing strategy uses bottom-up vs top-down models to ensure realistic financial projections (citing [03_economics_and_market_sizing.md, p.1])",
+        "The unit economics model ensures LTV/CAC >= 3 and payback period <= 12 months for sustainable business growth (citing [02_finance_and_unit_economics.md, p.1])"
+      ],
+      "citations": [
+        {
+          "filename": "08_sponsorship_and_partnerships.md",
+          "page_number": 1,
+          "score": 0.7399
+        },
+        {
+          "filename": "SOURCE_INVENTORY.md",
+          "page_number": 1,
+          "score": 0.6572
+        },
+        {
+          "filename": "SOURCE_INVENTORY.md",
+          "page_number": 1,
+          "score": 0.6572
+        },
+        {
+          "filename": "wiki_make_in_india.md",
+          "page_number": 1,
+          "score": 0.6346
+        },
+        {
+          "filename": "10_case_study_and_pitch_rubric_guide.md",
+          "page_number": 1,
+          "score": 0.4164
+        }
+      ]
+    },
+    "2": {
+      "solutions": [
+        {
+          "name": "IoT-Driven Water Quality Monitoring with Proactive RO Maintenance",
+          "summary": "A B2B SaaS platform that integrates IoT sensors for real-time TDS, pH, and contamination detection with automated alerts for RO system maintenance. Hostel management receives actionable insights via mobile app to prevent water contamination and reduce manual intervention.",
+          "feasibility_score_10": 8.5,
+          "impact_score_10": 9.2
+        },
+        {
+          "name": "Hybrid Water Quality Management System with Localized RO Maintenance",
+          "summary": "A combination of IoT sensors and on-site RO maintenance services for hostels, where the SaaS platform provides real-time data and triggers local technicians to perform RO system checks and repairs. This ensures immediate response to contamination risks.",
+          "feasibility_score_10": 7.2,
+          "impact_score_10": 8.5
+        },
+        {
+          "name": "AI-Powered Water Quality Prediction and Self-Optimizing RO System",
+          "summary": "A SaaS platform that uses AI to predict water quality trends and optimize RO system performance, reducing TDS levels proactively. The system also automates maintenance scheduling based on usage patterns and environmental factors.",
+          "feasibility_score_10": 6.8,
+          "impact_score_10": 8.0
+        }
+      ],
+      "comparison_notes": "The first solution (IoT-Driven) is the most feasible due to existing IoT infrastructure in hostels and lower technical complexity. It directly addresses the core problem of real-time monitoring and maintenance without requiring additional hardware. The second solution (Hybrid) offers higher impact by including on-site services but has higher operational complexity and costs. The third solution (AI-Powered) has the highest potential impact but is less feasible due to the need for advanced AI models and data collection, which may not be practical for Tier-2 college towns with limited technical expertise.",
+      "selected_solution": "IoT-Driven Water Quality Monitoring with Proactive RO Maintenance",
+      "selection_rationale": "This solution balances high feasibility (8.5/10) and strong impact (9.2/10) while aligning with the local context of Tier-2 college towns. It leverages existing IoT capabilities, requires minimal infrastructure changes, and directly addresses the immediate need for real-time water quality monitoring and maintenance. The solution is also cost-effective, with a payback period of <= 12 months as per the unit economics model, making it the most viable option for hostel management in the target market."
+    },
+    "3": {
+      "execution_roadmap": [
+        "Phase 1: IoT Sensor Deployment (Months 1-3) - Install low-cost TDS, pH, and contamination sensors in hostel water systems with cloud integration for real-time data.",
+        "Phase 2: Mobile App Development (Months 4-6) - Build a user-friendly mobile app for hostel managers to view water quality metrics and receive maintenance alerts.",
+        "Phase 2.5: Pilot Testing (Months 6-8) - Deploy the solution in 5 hostels across Tier-2 college towns to validate performance and gather feedback.",
+        "Phase 3: Scalable SaaS Integration (Months 9-12) - Integrate with existing hostel management systems for seamless data flow and expand to 20 hostels.",
+        "Phase 4: Continuous Improvement (Ongoing) - Use feedback loops to refine alerts, reduce false positives, and optimize maintenance schedules based on real-world data."
+      ],
+      "budget_items": [
+        {
+          "item": "IoT Sensors (TDS, pH, Contamination)",
+          "cost_inr": 1200000
+        },
+        {
+          "item": "Mobile App Development",
+          "cost_inr": 600000
+        },
+        {
+          "item": "Pilot Testing (5 Hostels)",
+          "cost_inr": 150000
+        },
+        {
+          "item": "Cloud Infrastructure (AWS/Azure)",
+          "cost_inr": 200000
+        },
+        {
+          "item": "Initial Marketing & Sales (First 20 Hostels)",
+          "cost_inr": 300000
+        }
+      ],
+      "risks": [
+        {
+          "risk": "False Positives in IoT Sensors",
+          "mitigation": "Implement machine learning algorithms to filter out false alarms based on historical data and environmental conditions."
+        },
+        {
+          "risk": "Low Adoption by Hostel Management",
+          "mitigation": "Offer free initial 30-day trial with a dedicated support team to address concerns and demonstrate immediate benefits."
+        },
+        {
+          "risk": "Technical Failures in Sensor Network",
+          "mitigation": "Use redundant sensor systems with automatic failover to ensure continuous monitoring even during hardware failures."
+        }
+      ],
+      "kpis": [
+        "Real-time water quality data accuracy (TDS, pH, contamination)",
+        "Monthly maintenance alerts sent to hostel managers",
+        "Customer retention rate for hostels",
+        "Average time to resolve water contamination issues",
+        "ROI per hostel (target: >= 200%)"
+      ],
+      "financial_outcomes": {
+        "total_revenue": 2727865.0,
+        "total_cogs": 701451.0,
+        "total_gross_profit": 2026414.0,
+        "total_opex": 936000.0,
+        "total_net_profit": 804615.5,
+        "ending_cash": 1204615.5,
+        "gross_margin_pct": 74.29,
+        "contribution_margin": 2600.0,
+        "cac": 1800.0,
+        "ltv": 130007.5,
+        "ltv_cac_ratio": 72.23,
+        "payback_months": 0.69,
+        "breakeven_units_monthly": 30.0,
+        "breakeven_revenue_monthly": 105000.0,
+        "roi_pct": 201.15
+      },
+      "financial_scenarios": {
+        "Worst": {
+          "total_revenue": 2295289.26,
+          "total_net_profit": 474718.92,
+          "ending_cash": 874718.92
+        },
+        "Base": {
+          "total_revenue": 2727831.93,
+          "total_net_profit": 804597.07,
+          "ending_cash": 1204597.07
+        },
+        "Best": {
+          "total_revenue": 3592917.26,
+          "total_net_profit": 1317673.19,
+          "ending_cash": 1717673.19
+        }
+      }
+    },
+    "4": {
+      "slides": [
+        {
+          "title": "1. Problem",
+          "bullets": [
+            "Private hostels and PGs in Tier-2 college towns face unreliable water supply from tankers and borewells, leading to high TDS (Total Dissolved Solids) and contamination risks. This results in poor water quality that impacts student health and academic performance. The solution involves a B2B IoT + SaaS platform that monitors water quality in real-time and automates RO (Reverse O",
+            "Root Cause: The lack of real-time water quality monitoring and proactive maintenance for RO systems in hostels leads to health risks and financial losses due to frequent water contamination incidents and manual maintenance costs."
+          ]
+        },
+        {
+          "title": "2. Market Opportunity",
+          "bullets": [
+            "Bottom-up beachhead focus before broader expansion",
+            "Grounded in local Knowledge Vault market-sizing frameworks"
+          ]
+        },
+        {
+          "title": "3. Target Customer",
+          "bullets": [
+            "Key Stakeholders: Hostel management, Students, Water utility providers, Healthcare providers, Government health departments"
+          ]
+        },
+        {
+          "title": "4. Proposed Solution",
+          "bullets": [
+            "IoT-Driven Water Quality Monitoring with Proactive RO Maintenance",
+            "This solution balances high feasibility (8.5/10) and strong impact (9.2/10) while aligning with the local context of Tier-2 college towns. It leverages existing IoT capabilities, requires minimal infrastructure changes, and directly addresses the immediate nee"
+          ]
+        },
+        {
+          "title": "5. Business Model",
+          "bullets": [
+            "Clear value capture aligned with customer willingness to pay",
+            "Unit Contribution Margin: 2600.0 | Gross Margin: 74.29%"
+          ]
+        },
+        {
+          "title": "6. Competitive Advantage",
+          "bullets": [
+            "The first solution (IoT-Driven) is the most feasible due to existing IoT infrastructure in hostels and lower technical complexity. It directly addresses the core problem of real-time monitoring and maintenance without requiring additional hardware. The second solution (Hybrid) offers higher impact by including on-site services but has higher operational complexity and costs. Th"
+          ]
+        },
+        {
+          "title": "7. Financial Projections (Verified Engine)",
+          "bullets": [
+            "12-Mo Revenue: 2,727,865.0",
+            "Net Profit: 804,615.5",
+            "LTV:CAC = 72.23x | Payback = 0.69 mo",
+            "Break-Even: 30.0 units/mo"
+          ],
+          "chart": {
+            "title": "Scenario Comparison (Total Revenue)",
+            "labels": [
+              "Worst",
+              "Base",
+              "Best"
+            ],
+            "values": [
+              2295289.26,
+              2727831.93,
+              3592917.26
+            ]
+          }
+        },
+        {
+          "title": "8. Implementation",
+          "bullets": [
+            "Phase 1: IoT Sensor Deployment (Months 1-3) - Install low-cost TDS, pH, and contamination sensors in hostel water systems with cloud integration for real-time data.",
+            "Phase 2: Mobile App Development (Months 4-6) - Build a user-friendly mobile app for hostel managers to view water quality metrics and receive maintenance alerts.",
+            "Phase 2.5: Pilot Testing (Months 6-8) - Deploy the solution in 5 hostels across Tier-2 college towns to validate performance and gather feedback.",
+            "Phase 3: Scalable SaaS Integration (Months 9-12) - Integrate with existing hostel management systems for seamless data flow and expand to 20 hostels.",
+            "Phase 4: Continuous Improvement (Ongoing) - Use feedback loops to refine alerts, reduce false positives, and optimize maintenance schedules based on real-world data."
+          ]
+        },
+        {
+          "title": "9. Risks",
+          "bullets": [
+            "False Positives in IoT Sensors: Implement machine learning algorithms to filter out false alarms based on historical data and environmental conditions.",
+            "Low Adoption by Hostel Management: Offer free initial 30-day trial with a dedicated support team to address concerns and demonstrate immediate benefits.",
+            "Technical Failures in Sensor Network: Use redundant sensor systems with automatic failover to ensure continuous monitoring even during hardware failures."
+          ]
+        },
+        {
+          "title": "10. Impact",
+          "bullets": [
+            "Real-time water quality data accuracy (TDS, pH, contamination)",
+            "Monthly maintenance alerts sent to hostel managers",
+            "Customer retention rate for hostels",
+            "Average time to resolve water contamination issues",
+            "ROI per hostel (target: >= 200%)"
+          ]
+        },
+        {
+          "title": "11. Closing Pitch",
+          "bullets": [
+            "Smart Borewell & Tanker Water Quality SaaS for Hostels \u2014 Ready for execution",
+            "Clear milestones, verified unit economics, and risk-mitigated roadmap."
+          ]
+        }
+      ]
+    }
+  },
+  "approved_stages": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "finance_inputs": {
+    "business_name": "AquaGuard Hostels",
+    "currency": "INR",
+    "months": 12,
+    "initial_cash": 400000.0,
+    "starting_customers": 15,
+    "monthly_new_customers": 10,
+    "monthly_churn_rate": 0.02,
+    "price_per_unit": 3500.0,
+    "variable_cost_per_unit": 900.0,
+    "fixed_monthly_opex": 60000.0,
+    "monthly_marketing_spend": 18000.0,
+    "tax_rate": 0.25
+  },
+  "slides": [
+    {
+      "title": "1. Problem",
+      "bullets": [
+        "Private hostels and PGs in Tier-2 college towns face unreliable water supply from tankers and borewells, leading to high TDS (Total Dissolved Solids) and contamination risks. This results in poor water quality that impacts student health and academic performance. The solution involves a B2B IoT + SaaS platform that monitors water quality in real-time and automates RO (Reverse O",
+        "Root Cause: The lack of real-time water quality monitoring and proactive maintenance for RO systems in hostels leads to health risks and financial losses due to frequent water contamination incidents and manual maintenance costs."
+      ]
+    },
+    {
+      "title": "2. Market Opportunity",
+      "bullets": [
+        "Bottom-up beachhead focus before broader expansion",
+        "Grounded in local Knowledge Vault market-sizing frameworks"
+      ]
+    },
+    {
+      "title": "3. Target Customer",
+      "bullets": [
+        "Key Stakeholders: Hostel management, Students, Water utility providers, Healthcare providers, Government health departments"
+      ]
+    },
+    {
+      "title": "4. Proposed Solution",
+      "bullets": [
+        "IoT-Driven Water Quality Monitoring with Proactive RO Maintenance",
+        "This solution balances high feasibility (8.5/10) and strong impact (9.2/10) while aligning with the local context of Tier-2 college towns. It leverages existing IoT capabilities, requires minimal infrastructure changes, and directly addresses the immediate nee"
+      ]
+    },
+    {
+      "title": "5. Business Model",
+      "bullets": [
+        "Clear value capture aligned with customer willingness to pay",
+        "Unit Contribution Margin: 2600.0 | Gross Margin: 74.29%"
+      ]
+    },
+    {
+      "title": "6. Competitive Advantage",
+      "bullets": [
+        "The first solution (IoT-Driven) is the most feasible due to existing IoT infrastructure in hostels and lower technical complexity. It directly addresses the core problem of real-time monitoring and maintenance without requiring additional hardware. The second solution (Hybrid) offers higher impact by including on-site services but has higher operational complexity and costs. Th"
+      ]
+    },
+    {
+      "title": "7. Financial Projections (Verified Engine)",
+      "bullets": [
+        "12-Mo Revenue: 2,727,865.0",
+        "Net Profit: 804,615.5",
+        "LTV:CAC = 72.23x | Payback = 0.69 mo",
+        "Break-Even: 30.0 units/mo"
+      ],
+      "chart": {
+        "title": "Scenario Comparison (Total Revenue)",
+        "labels": [
+          "Worst",
+          "Base",
+          "Best"
+        ],
+        "values": [
+          2295289.26,
+          2727831.93,
+          3592917.26
+        ]
+      }
+    },
+    {
+      "title": "8. Implementation",
+      "bullets": [
+        "Phase 1: IoT Sensor Deployment (Months 1-3) - Install low-cost TDS, pH, and contamination sensors in hostel water systems with cloud integration for real-time data.",
+        "Phase 2: Mobile App Development (Months 4-6) - Build a user-friendly mobile app for hostel managers to view water quality metrics and receive maintenance alerts.",
+        "Phase 2.5: Pilot Testing (Months 6-8) - Deploy the solution in 5 hostels across Tier-2 college towns to validate performance and gather feedback.",
+        "Phase 3: Scalable SaaS Integration (Months 9-12) - Integrate with existing hostel management systems for seamless data flow and expand to 20 hostels.",
+        "Phase 4: Continuous Improvement (Ongoing) - Use feedback loops to refine alerts, reduce false positives, and optimize maintenance schedules based on real-world data."
+      ]
+    },
+    {
+      "title": "9. Risks",
+      "bullets": [
+        "False Positives in IoT Sensors: Implement machine learning algorithms to filter out false alarms based on historical data and environmental conditions.",
+        "Low Adoption by Hostel Management: Offer free initial 30-day trial with a dedicated support team to address concerns and demonstrate immediate benefits.",
+        "Technical Failures in Sensor Network: Use redundant sensor systems with automatic failover to ensure continuous monitoring even during hardware failures."
+      ]
+    },
+    {
+      "title": "10. Impact",
+      "bullets": [
+        "Real-time water quality data accuracy (TDS, pH, contamination)",
+        "Monthly maintenance alerts sent to hostel managers",
+        "Customer retention rate for hostels",
+        "Average time to resolve water contamination issues",
+        "ROI per hostel (target: >= 200%)"
+      ]
+    },
+    {
+      "title": "11. Closing Pitch",
+      "bullets": [
+        "Smart Borewell & Tanker Water Quality SaaS for Hostels \u2014 Ready for execution",
+        "Clear milestones, verified unit economics, and risk-mitigated roadmap."
+      ]
+    }
+  ]
+}

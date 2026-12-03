@@ -1,0 +1,25 @@
+# Skipped / Unavailable Sources
+
+- **Startup India Official Portal Overview** (https://www.startupindia.gov.in/content/sih/en/about-us.html): `HTTP 404`
+- **Ministry of MSME Schemes Overview** (https://msme.gov.in/know-about-msme): `Content too short (<200 chars)`
+- **Business Model Canvas** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Business_Model_Canvas): `HTTP 403`
+- **Value Proposition** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Value_proposition): `HTTP 403`
+- **Porter's Five Forces Analysis** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Porter%27s_five_forces_analysis): `HTTP 403`
+- **SWOT Analysis** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/SWOT_analysis): `HTTP 403`
+- **PEST Analysis (PESTLE)** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/PEST_analysis): `HTTP 403`
+- **Lean Startup Methodology** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Lean_startup): `HTTP 403`
+- **Minimum Viable Product (MVP)** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Minimum_viable_product): `HTTP 403`
+- **Venture Capital** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Venture_capital): `HTTP 403`
+- **Angel Investor** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Angel_investor): `HTTP 403`
+- **Term Sheet** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Term_sheet): `HTTP 403`
+- **Financial Modeling** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Financial_modeling): `HTTP 403`
+- **Break-Even (Economics)** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Break-even_(economics)): `HTTP 403`
+- **Customer Acquisition Cost & Lifetime Value** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Customer_acquisition_cost): `HTTP 403`
+- **Customer Lifetime Value** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Customer_lifetime_value): `HTTP 403`
+- **Go-to-Market Strategy** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Go-to-market): `HTTP 403`
+- **Market Research** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Market_research): `HTTP 403`
+- **Total Addressable Market (TAM)** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Total_addressable_market): `HTTP 403`
+- **Pitch (Filmmaking / Startup Presentation)** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Elevator_pitch): `HTTP 403`
+- **Event Management** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Event_management): `HTTP 403`
+- **Sponsorship (Commercial)** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Sponsorship_(commercial)): `HTTP 403`
+- **Case Study Method** (https://en.wikipedia.org/api/rest_v1/page/mobile-sections/Case_study): `HTTP 403`

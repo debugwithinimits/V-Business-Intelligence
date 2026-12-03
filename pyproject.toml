@@ -1,0 +1,10 @@
+[project]
+name = "v-business-intelligence"
+version = "1.0.0"
+description = "Offline-first AI business research, startup strategy, financial modeling, and NEC competition workstation."
+requires-python = ">=3.11,<3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"

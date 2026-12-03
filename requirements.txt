@@ -1,0 +1,38 @@
+# V Business Intelligence — Pinned Core Dependencies
+# Python 3.11 | Apple Silicon (M5, 16GB Unified Memory)
+
+# Web & API
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+python-multipart==0.0.20
+httpx==0.28.1
+
+# Vector DB, Embeddings & Retrieval
+chromadb==0.5.23
+sentence-transformers==3.3.1
+rank-bm25==0.2.2
+
+# Document Processing & OCR
+pymupdf==1.25.1
+pytesseract==0.3.13
+pillow==11.0.0
+python-docx==1.1.2
+
+# Presentations, Spreadsheets & Data
+python-pptx==1.0.2
+openpyxl==3.1.5
+pandas==2.2.3
+numpy==1.26.4
+matplotlib==3.10.0
+
+# Apple Silicon Fine-Tuning (Training Lab)
+mlx-lm==0.21.1
+
+# System & Resource Monitoring
+psutil==6.1.1
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.25.0

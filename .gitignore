@@ -1,0 +1,17 @@
+# Python & Virtual Environments
+.venv/
+.venv_airllm/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local Models, Databases, Backups & Logs (stored locally offline)
+models/
+database/
+backups/
+logs/
+outputs/*
+!outputs/demo_nec_showcase/
+
+# macOS
+.DS_Store
