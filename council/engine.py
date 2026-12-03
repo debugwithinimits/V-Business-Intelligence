@@ -1,16 +1,23 @@
-"""Multi-LLM Council engine supporting local Ollama models, external API providers, and browser-tab synthesis."""
+"""Multi-LLM Council engine: custom orchestration + LiteLLM transport + macOS Keychain secrets."""
 import os
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List, Optional
 
-import httpx
+# Prevent LiteLLM from fetching remote cost maps at startup in offline mode
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
+os.environ.setdefault("LITELLM_LOG", "ERROR")
 
-from core.config import settings
-from core.database import db
-from inference.ollama_client import OllamaOfflineError, ollama_client
-from retrieval.engine import retrieval_engine
+import litellm  # noqa: E402
+
+from core.config import settings  # noqa: E402
+from core.database import db  # noqa: E402
+from core.secrets import get_api_key, migrate_plaintext_keys  # noqa: E402
+from inference.ollama_client import OllamaOfflineError, ollama_client  # noqa: E402
+from retrieval.engine import retrieval_engine  # noqa: E402
+
+litellm.suppress_debug_info = True
 
 
 # Uniform provider catalog (11+ LLMs: local + cloud OpenAI-compatible/native)
@@ -95,8 +102,8 @@ PROVIDER_CATALOG: Dict[str, Dict[str, Any]] = {
 
 
 def get_provider_status() -> List[Dict[str, Any]]:
-    """Return all 12 supported providers with local/API readiness."""
-    saved_keys: Dict[str, str] = db.get_setting("council_api_keys", {}) or {}
+    """Return all 12 supported providers with local/Keychain readiness."""
+    migrate_plaintext_keys(db)
     ollama_models = [m.get("name") for m in ollama_client.list_models()] if ollama_client.is_healthy() else []
     out: List[Dict[str, Any]] = []
     for pid, meta in PROVIDER_CATALOG.items():
@@ -111,7 +118,7 @@ def get_provider_status() -> List[Dict[str, Any]]:
             })
         else:
             env_name = meta.get("env_key", "")
-            has_key = bool(saved_keys.get(pid) or os.environ.get(env_name))
+            has_key = bool(get_api_key(pid) or os.environ.get(env_name))
             out.append({
                 "id": pid,
                 "label": meta["label"],
@@ -123,6 +130,21 @@ def get_provider_status() -> List[Dict[str, Any]]:
     return out
 
 
+_LITELLM_PREFIX = {
+    "openai": "openai",
+    "gemini": "gemini",
+    "claude": "anthropic",
+    "deepseek": "deepseek",
+    "qwen": "openai",
+    "perplexity": "perplexity",
+    "grok": "xai",
+    "mistral": "mistral",
+    "kimi": "openai",
+    "openrouter": "openrouter",
+    "groq": "groq",
+}
+
+
 def _call_member(
     provider: str,
     model: Optional[str],
@@ -130,7 +152,7 @@ def _call_member(
     system: str,
     allow_external: bool,
 ) -> Dict[str, Any]:
-    """Invoke a single council member (local Ollama or external API)."""
+    """Invoke a single council member (local Ollama or LiteLLM cloud provider)."""
     t0 = time.perf_counter()
     spec = PROVIDER_CATALOG.get(provider)
     if not spec:
@@ -159,8 +181,7 @@ def _call_member(
             "error": "Offline mode active: enable 'Allow External APIs' to query cloud LLMs directly.",
         }
 
-    saved_keys: Dict[str, str] = db.get_setting("council_api_keys", {}) or {}
-    api_key = saved_keys.get(provider) or os.environ.get(spec.get("env_key", ""), "")
+    api_key = get_api_key(provider) or os.environ.get(spec.get("env_key", ""), "")
     if not api_key:
         return {
             "provider": provider,
@@ -169,47 +190,22 @@ def _call_member(
             "error": f"Missing API key ({spec.get('env_key')}). Set it in Council Keys or use Browser Tab mode.",
         }
 
-    try:
-        with httpx.Client(timeout=60.0) as client:
-            if spec["type"] == "openai_compat":
-                resp = client.post(
-                    f"{spec['base_url']}/chat/completions",
-                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                    json={
-                        "model": chosen_model,
-                        "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
-                        "temperature": 0.35,
-                    },
-                )
-                resp.raise_for_status()
-                txt = resp.json()["choices"][0]["message"]["content"]
-            elif spec["type"] == "anthropic":
-                resp = client.post(
-                    "https://api.anthropic.com/v1/messages",
-                    headers={
-                        "x-api-key": api_key,
-                        "anthropic-version": "2023-06-01",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": chosen_model,
-                        "max_tokens": 1024,
-                        "system": system,
-                        "messages": [{"role": "user", "content": prompt}],
-                    },
-                )
-                resp.raise_for_status()
-                txt = resp.json()["content"][0]["text"]
-            elif spec["type"] == "gemini":
-                resp = client.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/{chosen_model}:generateContent?key={api_key}",
-                    json={"contents": [{"parts": [{"text": f"{system}\n\n{prompt}"}]}]},
-                )
-                resp.raise_for_status()
-                txt = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-            else:
-                return {"provider": provider, "model": chosen_model, "ok": False, "error": "Unsupported provider type"}
+    prefix = _LITELLM_PREFIX.get(provider, "openai")
+    litellm_model = chosen_model if "/" in chosen_model and prefix == "openrouter" else f"{prefix}/{chosen_model}"
+    kwargs: Dict[str, Any] = {
+        "model": litellm_model,
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+        "api_key": api_key,
+        "temperature": 0.35,
+        "timeout": 60,
+        "num_retries": 1,
+    }
+    if provider in ("qwen", "kimi") and spec.get("base_url"):
+        kwargs["api_base"] = spec["base_url"]
 
+    try:
+        resp = litellm.completion(**kwargs)
+        txt = resp.choices[0].message.content or ""
         return {
             "provider": provider,
             "model": chosen_model,

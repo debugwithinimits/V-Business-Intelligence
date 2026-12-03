@@ -18,13 +18,19 @@ from core.config import settings
 from core.database import db
 
 
-# Executive Dark-Slate & Emerald Palette
+# Palettes: Executive Dark-Slate & Editorial Light (McKinsey/Sequoia style)
 NAVY = RGBColor(15, 23, 42)
 SLATE = RGBColor(30, 41, 59)
 EMERALD = RGBColor(16, 185, 129)
 GOLD = RGBColor(245, 158, 11)
 WHITE = RGBColor(248, 250, 252)
 MUTED = RGBColor(148, 163, 184)
+
+ED_BG = RGBColor(250, 250, 250)       # #FAFAFA crisp off-white
+ED_TEXT = RGBColor(17, 24, 39)       # #111827 deep charcoal
+ED_ACCENT = RGBColor(4, 120, 87)     # #047857 muted emerald
+ED_DIVIDER = RGBColor(229, 231, 235) # #E5E7EB 0.75pt hairline
+ED_MUTED = RGBColor(100, 116, 139)   # #64748B slate gray
 
 
 def _find_soffice() -> Optional[str]:
@@ -45,22 +51,29 @@ def _set_slide_bg(slide, color: RGBColor) -> None:
     fill.fore_color.rgb = color
 
 
-def _generate_chart_image(chart_data: Dict[str, Any], out_img: Path) -> Path:
+def _generate_chart_image(chart_data: Dict[str, Any], out_img: Path, light_theme: bool = False) -> Path:
     labels = chart_data.get("labels", ["Q1", "Q2", "Q3", "Q4"])
     values = chart_data.get("values", [100, 180, 290, 450])
     title = chart_data.get("title", "Projected Growth")
 
     fig, ax = plt.subplots(figsize=(6.5, 3.6), dpi=160)
-    fig.patch.set_facecolor("#0F172A")
-    ax.set_facecolor("#1E293B")
-    bars = ax.bar(labels, values, color="#10B981", width=0.55)
-    ax.set_title(title, color="#F8FAFC", fontsize=12, fontweight="bold", pad=10)
-    ax.tick_params(colors="#CBD5E1", labelsize=9)
-    for spine in ax.spines.values():
-        spine.set_color("#334155")
+    bg_hex = "#FAFAFA" if light_theme else "#0F172A"
+    ax_hex = "#FFFFFF" if light_theme else "#1E293B"
+    fg_hex = "#111827" if light_theme else "#F8FAFC"
+    bar_hex = "#0F172A" if light_theme else "#10B981"
+    fig.patch.set_facecolor(bg_hex)
+    ax.set_facecolor(ax_hex)
+    bars = ax.bar(labels, values, color=bar_hex, width=0.52)
+    ax.set_title(title, color=fg_hex, fontsize=12, fontweight="bold", pad=12, loc="left")
+    ax.tick_params(colors="#475569" if light_theme else "#CBD5E1", labelsize=9, length=0)
+    ax.grid(False)
+    for spine_name in ("top", "right", "left"):
+        ax.spines[spine_name].set_visible(False)
+    ax.spines["bottom"].set_color("#CBD5E1" if light_theme else "#334155")
+    ax.set_yticks([])
     for bar in bars:
         h = bar.get_height()
-        ax.text(bar.get_x() + bar.get_width() / 2, h, f"{h:,.0f}", ha="center", va="bottom", color="#F8FAFC", fontsize=8)
+        ax.text(bar.get_x() + bar.get_width() / 2, h, f"{h:,.0f}", ha="center", va="bottom", color=fg_hex, fontsize=9, fontweight="bold")
     plt.tight_layout()
     plt.savefig(out_img, facecolor=fig.get_facecolor())
     plt.close(fig)
@@ -102,11 +115,22 @@ def create_pptx(
     slides_spec: List[Dict[str, Any]],
     deck_type: str = "pitch_deck",
     filename: Optional[str] = None,
+    theme: str = "editorial_light",
 ) -> Dict[str, Any]:
-    """Create a polished, editable PPTX deck with overflow detection and optional charts/tables."""
+    """Create a polished, editable PPTX deck with non-repeating layouts, overflow detection, and charts/tables."""
     settings.OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
     safe = (filename or f"{deck_type}_{uuid.uuid4().hex[:6]}").rstrip(".pptx")
     out_path = settings.OUTPUTS_DIR / f"{safe}.pptx"
+
+    light = theme == "editorial_light"
+    bg_col = ED_BG if light else NAVY
+    fg_col = ED_TEXT if light else WHITE
+    sub_col = ED_MUTED if light else MUTED
+    acc_col = ED_ACCENT if light else EMERALD
+    div_col = ED_DIVIDER if light else EMERALD
+    tbl_hdr_bg = NAVY if light else EMERALD
+    tbl_hdr_fg = WHITE if light else NAVY
+    tbl_row_bg = RGBColor(241, 245, 249) if light else SLATE
 
     prs = Presentation()
     prs.slide_width = PptInches(13.333)
@@ -115,11 +139,11 @@ def create_pptx(
 
     # Slide 1: Cover
     cover = prs.slides.add_slide(blank_layout)
-    _set_slide_bg(cover, NAVY)
+    _set_slide_bg(cover, bg_col)
 
-    accent = cover.shapes.add_shape(1, PptInches(0.8), PptInches(1.8), PptInches(0.12), PptInches(3.2))
+    accent = cover.shapes.add_shape(1, PptInches(0.8), PptInches(1.8), PptInches(0.10), PptInches(3.2))
     accent.fill.solid()
-    accent.fill.fore_color.rgb = EMERALD
+    accent.fill.fore_color.rgb = acc_col
     accent.line.fill.background()
 
     tb = cover.shapes.add_textbox(PptInches(1.2), PptInches(1.8), PptInches(11.0), PptInches(2.0))
@@ -127,86 +151,108 @@ def create_pptx(
     tf.word_wrap = True
     p = tf.paragraphs[0]
     p.text = title
-    p.font.size = PptPt(40)
+    p.font.name = "Helvetica Neue"
+    p.font.size = PptPt(38)
     p.font.bold = True
-    p.font.color.rgb = WHITE
+    p.font.color.rgb = fg_col
 
     sub_tb = cover.shapes.add_textbox(PptInches(1.2), PptInches(3.8), PptInches(10.5), PptInches(1.4))
     sub_tf = sub_tb.text_frame
     sub_tf.word_wrap = True
     sp = sub_tf.paragraphs[0]
     sp.text = subtitle
-    sp.font.size = PptPt(20)
-    sp.font.color.rgb = MUTED
+    sp.font.name = "Helvetica Neue"
+    sp.font.size = PptPt(18)
+    sp.font.color.rgb = sub_col
 
     footer_tb = cover.shapes.add_textbox(PptInches(1.2), PptInches(6.5), PptInches(10.5), PptInches(0.5))
     fp = footer_tb.text_frame.paragraphs[0]
     fp.text = f"V Business Intelligence  |  {deck_type.replace('_', ' ').title()}"
-    fp.font.size = PptPt(12)
-    fp.font.color.rgb = GOLD
+    fp.font.name = "Helvetica Neue"
+    fp.font.size = PptPt(11)
+    fp.font.color.rgb = acc_col if light else GOLD
 
-    # Content Slides
+    # Content Slides (non-repeating layout rotation)
     for idx, spec in enumerate(slides_spec, start=2):
         slide = prs.slides.add_slide(blank_layout)
-        _set_slide_bg(slide, NAVY)
+        _set_slide_bg(slide, bg_col)
 
-        # Header bar
-        hdr = slide.shapes.add_textbox(PptInches(0.7), PptInches(0.45), PptInches(11.8), PptInches(0.8))
-        hp = hdr.text_frame.paragraphs[0]
+        hdr = slide.shapes.add_textbox(PptInches(0.8), PptInches(0.45), PptInches(11.7), PptInches(0.85))
+        htf = hdr.text_frame
+        htf.word_wrap = True
+        hp = htf.paragraphs[0]
         hp.text = spec.get("title", f"Slide {idx}")
-        hp.font.size = PptPt(26)
+        hp.font.name = "Helvetica Neue"
+        hp.font.size = PptPt(24)
         hp.font.bold = True
-        hp.font.color.rgb = WHITE
+        hp.font.color.rgb = fg_col
 
-        line = slide.shapes.add_shape(1, PptInches(0.7), PptInches(1.2), PptInches(11.9), PptInches(0.03))
+        line = slide.shapes.add_shape(1, PptInches(0.8), PptInches(1.25), PptInches(11.7), PptInches(0.02))
         line.fill.solid()
-        line.fill.fore_color.rgb = EMERALD
+        line.fill.fore_color.rgb = div_col
         line.line.fill.background()
 
         bullets = spec.get("bullets", [])
         table_data = spec.get("table")
         chart_data = spec.get("chart")
+        layout_hint = spec.get("layout") or ("two_col" if idx % 2 == 0 and len(bullets) >= 2 else "bullets")
 
         if table_data and len(table_data) > 0:
             rows_n = len(table_data)
             cols_n = len(table_data[0])
-            tbl_shape = slide.shapes.add_table(rows_n, cols_n, PptInches(0.7), PptInches(1.55), PptInches(11.9), PptInches(4.8))
+            tbl_shape = slide.shapes.add_table(rows_n, cols_n, PptInches(0.8), PptInches(1.6), PptInches(11.7), PptInches(4.7))
             tbl = tbl_shape.table
             for r_i, row in enumerate(table_data):
                 for c_i, val in enumerate(row):
                     cell = tbl.cell(r_i, c_i)
                     cell.fill.solid()
-                    cell.fill.fore_color.rgb = SLATE if r_i > 0 else EMERALD
+                    cell.fill.fore_color.rgb = tbl_row_bg if r_i > 0 else tbl_hdr_bg
                     cp = cell.text_frame.paragraphs[0]
                     cp.text = str(val)
+                    cp.font.name = "Helvetica Neue"
                     cp.font.size = PptPt(13)
                     cp.font.bold = (r_i == 0)
-                    cp.font.color.rgb = NAVY if r_i == 0 else WHITE
+                    cp.font.color.rgb = tbl_hdr_fg if r_i == 0 else fg_col
         elif chart_data:
-            # Split layout: bullets left, chart right
-            body_tb = slide.shapes.add_textbox(PptInches(0.7), PptInches(1.55), PptInches(5.6), PptInches(5.2))
+            body_tb = slide.shapes.add_textbox(PptInches(0.8), PptInches(1.6), PptInches(5.5), PptInches(5.0))
             btf = body_tb.text_frame
             btf.word_wrap = True
             for b_i, b_text in enumerate(bullets[:6]):
                 bp = btf.paragraphs[0] if b_i == 0 else btf.add_paragraph()
-                bp.text = f"•  {b_text}"
-                bp.font.size = PptPt(16)
-                bp.font.color.rgb = WHITE
+                bp.text = f"—  {b_text}"
+                bp.font.name = "Helvetica Neue"
+                bp.font.size = PptPt(15)
+                bp.font.color.rgb = fg_col
                 bp.space_after = PptPt(12)
 
             chart_img = settings.OUTPUTS_DIR / f"_tmp_chart_{uuid.uuid4().hex[:6]}.png"
-            _generate_chart_image(chart_data, chart_img)
-            slide.shapes.add_picture(str(chart_img), PptInches(6.5), PptInches(1.65), width=PptInches(6.1))
+            _generate_chart_image(chart_data, chart_img, light_theme=light)
+            slide.shapes.add_picture(str(chart_img), PptInches(6.5), PptInches(1.65), width=PptInches(6.0))
             chart_img.unlink(missing_ok=True)
+        elif layout_hint == "two_col" and len(bullets) >= 2:
+            mid = (len(bullets) + 1) // 2
+            for col_idx, chunk in enumerate((bullets[:mid], bullets[mid:])):
+                left_x = 0.8 if col_idx == 0 else 6.85
+                col_tb = slide.shapes.add_textbox(PptInches(left_x), PptInches(1.65), PptInches(5.6), PptInches(4.9))
+                ctf = col_tb.text_frame
+                ctf.word_wrap = True
+                for b_i, b_text in enumerate(chunk[:5]):
+                    bp = ctf.paragraphs[0] if b_i == 0 else ctf.add_paragraph()
+                    bp.text = f"—  {b_text}"
+                    bp.font.name = "Helvetica Neue"
+                    bp.font.size = PptPt(16)
+                    bp.font.color.rgb = fg_col
+                    bp.space_after = PptPt(14)
         else:
-            body_tb = slide.shapes.add_textbox(PptInches(0.75), PptInches(1.55), PptInches(11.7), PptInches(5.2))
+            body_tb = slide.shapes.add_textbox(PptInches(0.8), PptInches(1.65), PptInches(11.7), PptInches(5.0))
             btf = body_tb.text_frame
             btf.word_wrap = True
-            for b_i, b_text in enumerate(bullets[:8]):
+            for b_i, b_text in enumerate(bullets[:7]):
                 bp = btf.paragraphs[0] if b_i == 0 else btf.add_paragraph()
-                bp.text = f"•  {b_text}"
-                bp.font.size = PptPt(18)
-                bp.font.color.rgb = WHITE
+                bp.text = f"—  {b_text}"
+                bp.font.name = "Helvetica Neue"
+                bp.font.size = PptPt(17)
+                bp.font.color.rgb = fg_col
                 bp.space_after = PptPt(14)
 
         # Slide number

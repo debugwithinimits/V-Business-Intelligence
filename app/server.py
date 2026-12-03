@@ -14,6 +14,7 @@ from agents.startup_lab import STARTUP_MODULES, run_startup_lab
 from core.config import settings
 from core.database import db
 from core.resource_manager import apply_offline_environment, resource_manager
+from core.secrets import set_api_key
 from finance.engine import (
     FinancialInputs,
     compute_financial_model,
@@ -88,8 +89,24 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     await websocket.send_json({"type": "status", "app": settings.APP_NAME, "offline_mode": settings.OFFLINE_MODE})
     try:
         while True:
-            msg = await websocket.receive_text()
-            await websocket.send_json({"type": "ack", "echo": msg[:200]})
+            raw = await websocket.receive_text()
+            if raw.startswith("{"):
+                import json as _json
+                try:
+                    req_data = _json.loads(raw)
+                    if req_data.get("action") == "ask" and req_data.get("message"):
+                        await websocket.send_json({"type": "stage", "status": "retrieving"})
+                        hits = retrieval_engine.search(req_data["message"], top_k=4)
+                        ctx = "\n\n".join(f"[{h['filename']}, p.{h['page_number']}]\n{h['text']}" for h in hits)
+                        prompt = f"Local Context:\n{ctx}\n\nQuestion: {req_data['message']}" if ctx else req_data["message"]
+                        await websocket.send_json({"type": "stage", "status": "generating"})
+                        res = ollama_client.generate(prompt=prompt, model=req_data.get("model"))
+                        await websocket.send_json({"type": "done", "reply": res["response"], "model": res["model"], "tokens_per_sec": res["tokens_per_sec"]})
+                        continue
+                except Exception as exc:
+                    await websocket.send_json({"type": "error", "detail": str(exc)})
+                    continue
+            await websocket.send_json({"type": "ack", "echo": raw[:200]})
     except WebSocketDisconnect:
         pass
 
@@ -573,13 +590,8 @@ def council_providers() -> List[Dict[str, Any]]:
 
 @app.post("/api/council/keys")
 def council_save_key(req: CouncilKeyRequest) -> Dict[str, Any]:
-    keys = db.get_setting("council_api_keys", {}) or {}
-    if req.api_key.strip():
-        keys[req.provider] = req.api_key.strip()
-    else:
-        keys.pop(req.provider, None)
-    db.set_setting("council_api_keys", keys)
-    return {"status": "saved", "provider": req.provider, "configured": bool(req.api_key.strip())}
+    configured = set_api_key(req.provider, req.api_key)
+    return {"status": "saved", "provider": req.provider, "configured": configured, "storage": "macos_keychain"}
 
 
 @app.post("/api/council/run")
@@ -682,6 +694,26 @@ def airllm_run(req: AirLLMRunRequest) -> Dict[str, Any]:
             model=req.model,
             fallback_to_ollama=req.fallback_to_ollama,
             max_new_tokens=req.max_new_tokens,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+class MLXRunRequest(BaseModel):
+    prompt: str
+    model: Optional[str] = None
+    max_tokens: int = 512
+
+
+@app.post("/api/mlx/run")
+def mlx_run(req: MLXRunRequest) -> Dict[str, Any]:
+    try:
+        return inference_router.generate(
+            prompt=req.prompt,
+            backend="mlx",
+            model=req.model,
+            fallback_to_ollama=True,
+            max_tokens=req.max_tokens,
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))

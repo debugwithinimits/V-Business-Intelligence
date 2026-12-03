@@ -1,3 +1,12 @@
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 let currentConvId = null;
 let necCasesCache = [];
 let activeNecWorkflowId = null;
@@ -519,9 +528,9 @@ async function runCouncilDebate() {
       }),
     });
     const cards = res.members.map((m) =>
-      `<div class="card mt-12"><strong>${m.provider} (${m.model})</strong> — ${m.ok ? `${m.elapsed_sec}s` : "Failed"}<pre class="md-out mt-12">${m.ok ? m.response : m.error}</pre></div>`
+      `<div class="card mt-12"><strong>${escapeHtml(m.provider)} (${escapeHtml(m.model)})</strong> — ${m.ok ? `${escapeHtml(m.elapsed_sec)}s` : "Failed"}<pre class="md-out mt-12">${escapeHtml(m.ok ? m.response : m.error)}</pre></div>`
     ).join("");
-    out.innerHTML = `<h3>Judge Synthesis</h3><pre class="md-out mt-12">${res.synthesis}</pre><h3 class="mt-20">Individual Member Responses</h3>${cards}`;
+    out.innerHTML = `<h3>Judge Synthesis</h3><pre class="md-out mt-12">${escapeHtml(res.synthesis)}</pre><h3 class="mt-20">Individual Member Responses</h3>${cards}`;
   } catch (e) { out.innerHTML = `Error: ${e.message}`; }
 }
 
@@ -539,7 +548,7 @@ async function synthesizeBrowserCouncil() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ topic, responses: parts }),
     });
-    out.innerHTML = `<h3>Browser Council Synthesis (${res.models_count} models • ${res.judge_model})</h3><pre class="md-out mt-12">${res.synthesis}</pre>`;
+    out.innerHTML = `<h3>Browser Council Synthesis (${escapeHtml(res.models_count)} models • ${escapeHtml(res.judge_model)})</h3><pre class="md-out mt-12">${escapeHtml(res.synthesis)}</pre>`;
   } catch (e) { out.innerHTML = `Error: ${e.message}`; }
 }
 

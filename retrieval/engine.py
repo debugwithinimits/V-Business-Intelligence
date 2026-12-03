@@ -35,6 +35,8 @@ class HybridRetrievalEngine:
     def __init__(self) -> None:
         apply_offline_environment()
         self._embedder: Optional[SentenceTransformer] = None
+        self._reranker = None
+        self._reranker_checked = False
         settings.CHROMA_DIR.mkdir(parents=True, exist_ok=True)
         self._client = chromadb.PersistentClient(
             path=str(settings.CHROMA_DIR),
@@ -215,23 +217,59 @@ class HybridRetrievalEngine:
                         else:
                             scores[cid]["keyword_score"] = norm_kw
 
-        kw_weight = 1.0 - semantic_weight
+        # Reciprocal Rank Fusion (RRF, k=60) + optional local CrossEncoder reranker
+        rrf_k = 60.0
+        sem_ranked = sorted(
+            scores.values(), key=lambda x: (-x["semantic_score"], x["chunk_id"])
+        )
+        kw_ranked = sorted(
+            [x for x in scores.values() if x["keyword_score"] > 0],
+            key=lambda x: (-x["keyword_score"], x["chunk_id"]),
+        )
+        sem_pos = {x["chunk_id"]: idx + 1 for idx, x in enumerate(sem_ranked) if x["semantic_score"] > 0}
+        kw_pos = {x["chunk_id"]: idx + 1 for idx, x in enumerate(kw_ranked)}
+
         ranked = []
         for item in scores.values():
-            combined = semantic_weight * item["semantic_score"] + kw_weight * item["keyword_score"]
+            cid = item["chunk_id"]
+            rrf_score = 0.0
+            if cid in sem_pos:
+                rrf_score += semantic_weight / (rrf_k + sem_pos[cid])
+            if cid in kw_pos:
+                rrf_score += (1.0 - semantic_weight) / (rrf_k + kw_pos[cid])
             ranked.append(
                 {
-                    "chunk_id": item["chunk_id"],
+                    "chunk_id": cid,
                     "text": item["text"],
                     "filename": item["metadata"].get("filename", "unknown"),
                     "page_number": item["metadata"].get("page_number", 1),
                     "category": item["metadata"].get("category", "general"),
-                    "score": round(combined, 4),
+                    "score": round(rrf_score * 100.0, 4),
                     "semantic_score": round(item["semantic_score"], 4),
                     "keyword_score": round(item["keyword_score"], 4),
                 }
             )
-        ranked.sort(key=lambda x: x["score"], reverse=True)
+        ranked.sort(key=lambda x: (-x["score"], x["chunk_id"]))
+
+        # Optional local CrossEncoder reranking if cached locally
+        reranker_dir = settings.EMBEDDINGS_DIR / "bge-reranker-base"
+        if not self._reranker_checked:
+            self._reranker_checked = True
+            if reranker_dir.exists():
+                try:
+                    from sentence_transformers import CrossEncoder
+                    self._reranker = CrossEncoder(str(reranker_dir), local_files_only=True)
+                except Exception:
+                    self._reranker = None
+        if self._reranker is not None and ranked:
+            candidates = ranked[: min(len(ranked), max(top_k * 2, 10))]
+            pairs = [(query, c["text"]) for c in candidates]
+            rerank_scores = self._reranker.predict(pairs, batch_size=8)
+            for c, rs in zip(candidates, rerank_scores):
+                c["score"] = round(float(rs), 4)
+            candidates.sort(key=lambda x: (-x["score"], x["chunk_id"]))
+            return candidates[:top_k]
+
         return ranked[:top_k]
 
     def stats(self) -> Dict[str, Any]:
