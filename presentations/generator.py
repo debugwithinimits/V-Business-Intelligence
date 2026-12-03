@@ -288,42 +288,155 @@ def create_docx(
     return {"filepath": str(out_path), "size_bytes": size_bytes, "validated": validated}
 
 
+def _rgb_tuple(rgb_obj, default=(0.06, 0.09, 0.16)):
+    try:
+        if rgb_obj is not None:
+            return (rgb_obj[0] / 255.0, rgb_obj[1] / 255.0, rgb_obj[2] / 255.0)
+    except Exception:
+        pass
+    return default
+
+
+def _winansi_safe(text: str) -> str:
+    return (
+        text.replace("•", "-")
+        .replace("—", "--")
+        .replace("–", "-")
+        .replace("’", "'")
+        .replace("‘", "'")
+        .replace("“", '"')
+        .replace("”", '"')
+        .replace("₹", "INR ")
+    )
+
+
 def _fallback_pdf_from_pptx_or_docx(input_path: Path, pdf_path: Path) -> None:
-    """Pure-Python offline PDF fallback using PyMuPDF when LibreOffice is not installed."""
+    """Coordinate-accurate offline PDF renderer for PPTX/DOCX using PyMuPDF + Matplotlib."""
     import fitz
+    from pptx.enum.shapes import MSO_SHAPE
 
     doc = fitz.open()
     ext = input_path.suffix.lower()
     if ext == ".pptx":
         prs = Presentation(str(input_path))
+        scale = 72.0 / 914400.0  # EMU -> PDF points (13.333 in = 960 pt, 7.5 in = 540 pt)
+        pw = prs.slide_width * scale
+        ph = prs.slide_height * scale
+
         for idx, slide in enumerate(prs.slides, start=1):
-            page = doc.new_page(width=960, height=540)
-            # Dark navy background matching deck theme
-            page.draw_rect(fitz.Rect(0, 0, 960, 540), color=(0.06, 0.09, 0.16), fill=(0.06, 0.09, 0.16))
-            y = 48
+            page = doc.new_page(width=pw, height=ph)
+            bg_rgb = (0.06, 0.09, 0.16)
+            try:
+                if slide.background.fill.type is not None:
+                    bg_rgb = _rgb_tuple(slide.background.fill.fore_color.rgb, bg_rgb)
+            except Exception:
+                pass
+            page.draw_rect(fitz.Rect(0, 0, pw, ph), color=bg_rgb, fill=bg_rgb)
+
             for shape in slide.shapes:
+                x1 = shape.left * scale
+                y1 = shape.top * scale
+                x2 = (shape.left + shape.width) * scale
+                y2 = (shape.top + shape.height) * scale
+                rect = fitz.Rect(x1, y1, max(x1 + 2, x2), max(y1 + 2, y2))
+
+                if shape.has_chart:
+                    try:
+                        ch = shape.chart
+                        cats = [str(c) for c in ch.plots[0].categories]
+                        vals = [float(v or 0) for v in ch.plots[0].series[0].values]
+                        c_title = ch.chart_title.text_frame.text if ch.has_title else "Chart"
+                        bg_hex = "#{:02x}{:02x}{:02x}".format(*(int(c * 255) for c in bg_rgb))
+                        tmp_img = pdf_path.with_name(f"_tmp_pdf_ch_{uuid.uuid4().hex[:6]}.png")
+                        fig, ax = plt.subplots(figsize=(max(3.0, (x2 - x1) / 72.0), max(2.0, (y2 - y1) / 72.0)), dpi=150)
+                        fig.patch.set_facecolor(bg_hex)
+                        ax.set_facecolor(bg_hex)
+                        bars = ax.bar(cats, vals, color="#10B981", width=0.52)
+                        txt_col = "#F8FAFC" if sum(bg_rgb) < 1.5 else "#0F172A"
+                        ax.set_title(_winansi_safe(c_title), color=txt_col, fontsize=11, fontweight="bold", pad=8)
+                        ax.tick_params(colors=txt_col, labelsize=8)
+                        for sp in ax.spines.values():
+                            sp.set_color("#475569")
+                        for b in bars:
+                            h = b.get_height()
+                            ax.text(b.get_x() + b.get_width() / 2, h, f"{h:,.0f}", ha="center", va="bottom", color=txt_col, fontsize=8)
+                        plt.tight_layout()
+                        plt.savefig(tmp_img, facecolor=fig.get_facecolor())
+                        plt.close(fig)
+                        page.insert_image(rect, filename=str(tmp_img))
+                        tmp_img.unlink(missing_ok=True)
+                    except Exception:
+                        pass
+                    continue
+
+                if shape.has_table:
+                    tbl = shape.table
+                    rows_n = len(tbl.rows)
+                    cols_n = len(tbl.columns)
+                    if rows_n > 0 and cols_n > 0:
+                        row_h = (y2 - y1) / rows_n
+                        col_w = (x2 - x1) / cols_n
+                        for r_i, row in enumerate(tbl.rows):
+                            for c_i, cell in enumerate(row.cells):
+                                cr = fitz.Rect(x1 + c_i * col_w, y1 + r_i * row_h, x1 + (c_i + 1) * col_w, y1 + (r_i + 1) * row_h)
+                                fill_c = (0.12, 0.16, 0.23)
+                                try:
+                                    fill_c = _rgb_tuple(cell.fill.fore_color.rgb, fill_c)
+                                except Exception:
+                                    pass
+                                page.draw_rect(cr, color=(0.25, 0.32, 0.42), fill=fill_c, width=0.6)
+                                txt_c = (0.97, 0.98, 0.99) if sum(fill_c) < 1.5 else (0.06, 0.09, 0.16)
+                                page.insert_textbox(fitz.Rect(cr.x0 + 4, cr.y0 + 4, cr.x1 - 4, cr.y1 - 2), _winansi_safe(cell.text), fontsize=10, color=txt_c, fontname="helv")
+                    continue
+
+                # Draw shape background / border if present
+                fill_c = None
+                border_c = None
+                try:
+                    if shape.fill.type is not None:
+                        fill_c = _rgb_tuple(shape.fill.fore_color.rgb, None)
+                except Exception:
+                    pass
+                try:
+                    if shape.line.fill.type is not None:
+                        border_c = _rgb_tuple(shape.line.color.rgb, None)
+                except Exception:
+                    pass
+
+                if fill_c is not None or border_c is not None:
+                    try:
+                        if getattr(shape, "auto_shape_type", None) == MSO_SHAPE.OVAL:
+                            page.draw_oval(rect, color=border_c or fill_c, fill=fill_c, width=1.0)
+                        else:
+                            page.draw_rect(rect, color=border_c or fill_c, fill=fill_c, width=1.0)
+                    except Exception:
+                        page.draw_rect(rect, color=border_c or fill_c, fill=fill_c, width=1.0)
+
                 if shape.has_text_frame:
-                    for p in shape.text_frame.paragraphs:
-                        txt = p.text.strip()
+                    tf = shape.text_frame
+                    cur_y = y1 + 6
+                    for p in tf.paragraphs:
+                        txt = _winansi_safe(p.text.strip())
                         if not txt:
                             continue
-                        fontsize = 20 if y < 90 else 13
-                        color = (0.97, 0.98, 0.99) if y < 90 else (0.80, 0.85, 0.90)
-                        rect = fitz.Rect(48, y, 912, y + 60)
-                        page.insert_textbox(rect, txt, fontsize=fontsize, color=color, fontname="helv")
-                        y += max(26, (len(txt) // 85 + 1) * 18)
-                elif shape.has_table:
-                    for row in shape.table.rows:
-                        line = "  |  ".join(c.text.strip() for c in row.cells)
-                        page.insert_textbox(fitz.Rect(48, y, 912, y + 30), line, fontsize=11, color=(0.9, 0.92, 0.95), fontname="helv")
-                        y += 22
-            page.insert_text((900, 520), str(idx), fontsize=10, color=(0.58, 0.64, 0.72))
+                        fsize = float(p.font.size.pt) if p.font.size else 13.0
+                        fcolor = (0.97, 0.98, 0.99) if sum(bg_rgb) < 1.5 else (0.06, 0.09, 0.16)
+                        try:
+                            if p.font.color and p.font.color.rgb:
+                                fcolor = _rgb_tuple(p.font.color.rgb, fcolor)
+                        except Exception:
+                            pass
+                        box_h = max(fsize * 1.4, y2 - cur_y)
+                        trect = fitz.Rect(x1 + 8, cur_y, max(x1 + 20, x2 - 8), min(y2, cur_y + box_h))
+                        page.insert_textbox(trect, txt, fontsize=fsize, color=fcolor, fontname="helv")
+                        lines_est = max(1, (len(txt) // max(18, int((x2 - x1) / (fsize * 0.52)))) + 1)
+                        cur_y += lines_est * (fsize * 1.28) + 4
     elif ext == ".docx":
         d = DocxDocument(str(input_path))
         page = doc.new_page(width=595, height=842)
         y = 50
         for para in d.paragraphs:
-            txt = para.text.strip()
+            txt = _winansi_safe(para.text.strip())
             if not txt:
                 continue
             if y > 780:

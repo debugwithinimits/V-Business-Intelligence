@@ -142,34 +142,103 @@
           <div id="startupOutput" class="card mt-20 hidden"></div>
         </section>
 
-        <!-- 5. PITCH STUDIO -->
+        <!-- 5. PITCH STUDIO (PRESENTATION UNIVERSE EDITOR) -->
         <section id="tab-pitch" class="tab-panel">
           <div class="card">
-            <h3>Pitch Studio — Editable PPTX & PDF Builder</h3>
-            <div class="form-grid">
+            <div class="row-actions" style="margin-top:0;">
+              <div>
+                <h3>Pitch Studio — Presentation Universe & Editor</h3>
+                <p class="muted" id="universeCounts">Loading Template Universe...</p>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-sm btn-ghost" onclick="generateStoryDeck()">AI Storyline</button>
+                <button class="btn-sm btn-ghost" onclick="runPitchCoach()">Coach & Q&A</button>
+                <button class="btn-sm btn-ghost" onclick="recommendPitchTheme()">AI Match Theme</button>
+                <button class="btn-sm btn-ghost" onclick="auditPitchDeck()">Quality Check (6D)</button>
+                <button class="btn-sm btn-ghost" onclick="savePitchVersion()">Save Version</button>
+                <button class="btn-sm btn-primary" onclick="exportPitchBundle()">Export Full Bundle (PPTX/PDF/Handout/DOCX/XLSX)</button>
+              </div>
+            </div>
+
+            <!-- Theme Browser & Filter -->
+            <div class="form-grid mt-12">
+              <div>
+                <label>Category Filter (16 Categories)</label>
+                <select id="universeCategory" onchange="loadUniverseThemes()"><option value="">All Categories</option></select>
+              </div>
+              <div>
+                <label>Search Themes / Visual Systems</label>
+                <input id="universeSearch" type="text" placeholder="e.g., Swiss, Fintech, ESG, NEC..." oninput="loadUniverseThemes()" />
+              </div>
+              <div>
+                <label>Active Theme (Switch Without Losing Content)</label>
+                <select id="universeThemeSelect" onchange="onThemeChanged()"></select>
+              </div>
+            </div>
+
+            <div class="form-grid mt-12">
               <div><label>Deck Title</label><input id="pitchTitle" type="text" value="Venture Alpha — Investor Pitch" /></div>
               <div><label>Subtitle</label><input id="pitchSubtitle" type="text" value="Seed Round | NEC IIT Bombay Showcase" /></div>
               <div>
-                <label>Deck Type</label>
-                <select id="pitchType">
-                  <option value="pitch_deck">Investor Pitch Deck</option>
-                  <option value="sponsorship_proposal">Sponsorship Proposal</option>
-                  <option value="ecell_presentation">E-Cell Presentation</option>
-                  <option value="event_proposal">Event Proposal</option>
-                </select>
+                <label>Title Font / Primary Color Override</label>
+                <div style="display:flex; gap:6px;">
+                  <select id="pitchFontOverride"><option value="">Theme Default Font</option><option>Helvetica Neue</option><option>Georgia</option><option>Arial</option><option>Calibri</option></select>
+                  <input id="pitchColorOverride" type="color" value="#10b981" style="width:48px; padding:2px;" title="Primary Color Override" />
+                </div>
               </div>
             </div>
-            <label class="mt-12">Slides Specification (JSON array of {title, bullets})</label>
-            <textarea id="pitchSlidesJson" rows="7">[
-  {"title": "The Problem", "bullets": ["Smallholder farmers lose 28% of produce post-harvest", "Lack of affordable micro-cold storage in Tier-2 mandis"]},
-  {"title": "Our Solution", "bullets": ["Solar-assisted modular cold rooms on pay-per-kg model", "IoT spoilage alerts via WhatsApp"]},
-  {"title": "Traction & Financials", "bullets": ["3 pilot mandis onboarded", "Gross Margin: 62% | LTV:CAC = 4.2x"], "chart": {"title": "Projected Revenue (INR Lakhs)", "labels": ["Q1", "Q2", "Q3", "Q4"], "values": [4, 11, 22, 38]}}
-]</textarea>
+
+            <!-- Slide Editor Toolbar -->
+            <div class="row-actions" style="border-top:1px solid var(--border); padding-top:12px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-sm btn-ghost" onclick="addPitchSlide()">+ Add Slide</button>
+                <button class="btn-sm btn-ghost" onclick="movePitchSlide(-1)">Move Up</button>
+                <button class="btn-sm btn-ghost" onclick="movePitchSlide(1)">Move Down</button>
+                <button class="btn-sm btn-ghost" onclick="duplicatePitchSlide()">Duplicate</button>
+                <button class="btn-sm btn-ghost" onclick="deletePitchSlide()">Delete</button>
+                <button class="btn-sm btn-ghost" onclick="regenerateSelectedSlide()">AI Regenerate Slide</button>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input type="file" id="pitchLogoFile" accept="image/*" style="width:170px; font-size:11px;" />
+                <button class="btn-sm btn-ghost" onclick="uploadPitchLogo()">Upload Logo</button>
+              </div>
+            </div>
+
+            <div class="grid-2 mt-12">
+              <div>
+                <label>Slides (Click to Edit)</label>
+                <div id="pitchSlideList" class="file-list" style="max-height:260px; overflow-y:auto;"></div>
+              </div>
+              <div>
+                <label>Selected Slide Editor (Title, Layout, Bullets, Notes)</label>
+                <input id="slideEditTitle" type="text" placeholder="Slide Title" oninput="syncSelectedSlide()" />
+                <select id="slideEditLayout" class="mt-12" onchange="syncSelectedSlide()"></select>
+                <textarea id="slideEditBullets" rows="4" class="mt-12" placeholder="One bullet per line..." oninput="syncSelectedSlide()"></textarea>
+                <textarea id="slideEditNotes" rows="2" class="mt-12" placeholder="Speaker notes..." oninput="syncSelectedSlide()"></textarea>
+              </div>
+            </div>
+
+            <div class="row-actions" style="border-top:1px solid var(--border); padding-top:12px;">
+              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <label style="margin:0;">Generation Mode:</label>
+                <select id="pitchGenMode" style="width:auto; min-width:260px;">
+                  <option value="powerpoint_mcp">Generate using Microsoft PowerPoint (Preferred)</option>
+                  <option value="python_pptx">Offline Fallback (python-pptx Engine)</option>
+                </select>
+                <button class="btn-primary" onclick="generatePitchWithMode()">Generate Presentation</button>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <span class="chip" id="pptAppStatus">PowerPoint: Checking...</span>
+                <span class="chip" id="pptMcpStatus">MCP: Checking...</span>
+                <span class="chip" id="pptGenProgress">Idle</span>
+              </div>
+            </div>
             <div class="row-actions">
-              <label><input type="checkbox" id="pitchExportPdf" checked /> Export PDF via LibreOffice</label>
-              <button class="btn-primary" onclick="generatePitch()">Build Presentation</button>
+              <button class="btn-ghost" onclick="renderThemedPptx()">Render Editable PPTX + Quality Audit</button>
+              <span id="pitchLogoStatus" class="muted"></span>
             </div>
           </div>
+
           <div id="pitchOutput" class="card mt-20 hidden"></div>
         </section>
 

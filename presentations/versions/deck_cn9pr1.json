@@ -1,0 +1,59 @@
+[
+  {
+    "version": 1,
+    "note": "Editor snapshot",
+    "saved_at": "2026-12-03T20:34:48.780806+00:00",
+    "spec": {
+      "deck_id": "deck_cn9pr1",
+      "title": "Venture Alpha \u2014 Investor Pitch",
+      "subtitle": "Seed Round | NEC IIT Bombay Showcase",
+      "theme_id": "obsidian_emerald",
+      "logo_path": null,
+      "slides": [
+        {
+          "title": "The Problem",
+          "layout_id": "problem_statement__split_left",
+          "bullets": [
+            "Smallholder farmers lose 28% of produce post-harvest (Working Assumption)",
+            "Lack of affordable micro-cold storage in Tier-2 mandis"
+          ],
+          "notes": "Open with the post-harvest spoilage pain point."
+        },
+        {
+          "title": "Market Opportunity",
+          "layout_id": "market_sizing__classic",
+          "bullets": [
+            "TAM: Tier-2/3 horticulture cold-chain demand",
+            "SOM: 150 mandis reachable in Years 1-2 (Working Assumption)"
+          ],
+          "notes": "Explain bottom-up mandi math."
+        },
+        {
+          "title": "Traction & Financials",
+          "layout_id": "financial_dashboard__chart_right",
+          "bullets": [
+            "3 pilot mandis onboarded",
+            "Gross Margin: 62% | LTV:CAC = 4.2x (Verified Engine)"
+          ],
+          "chart": {
+            "title": "Projected Revenue (INR Lakhs)",
+            "unit": "INR Lakhs",
+            "labels": [
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4"
+            ],
+            "values": [
+              4,
+              11,
+              22,
+              38
+            ]
+          },
+          "notes": "Highlight unit economics and payback."
+        }
+      ]
+    }
+  }
+]

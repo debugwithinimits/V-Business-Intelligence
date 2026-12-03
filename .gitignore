@@ -1,6 +1,7 @@
 # Python & Virtual Environments
 .venv/
 .venv_airllm/
+.venv_ppt_mcp/
 __pycache__/
 *.py[cod]
 .pytest_cache/

@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from urllib.parse import urlparse
 
+from agents.decision_matrix import campuscycle_five_strategies, compare_strategies
 from agents.startup_lab import STARTUP_MODULES, run_startup_lab
 from core.config import settings
 from core.database import db
@@ -18,6 +19,14 @@ from finance.engine import (
     compute_financial_model,
     export_financial_workbook,
     verify_financial_model,
+)
+from finance.reality_checks import build_assumption_register, run_reality_checks
+from finance.reality_engine import (
+    RealityFinancialInputs,
+    compute_reality_model,
+    export_reality_workbook,
+    run_four_scenarios,
+    run_sensitivity_analysis,
 )
 from inference.engine_router import inference_router
 from inference.ollama_client import OllamaOfflineError, ollama_client
@@ -31,6 +40,20 @@ from nec.workflow import (
     update_and_approve_stage,
 )
 from presentations.generator import create_docx, create_pptx, export_to_pdf
+from presentations.coach import generate_coaching_package
+from presentations.ingestion import LicenseRejectionError, ingest_template_asset, list_ingested_assets
+from presentations.matcher import recommend_theme
+from presentations.ppt_mcp_client import PowerPointMCPError, generate_pitch_desk, probe_ppt_mcp_status
+from presentations.quality_checker import audit_presentation
+from presentations.slide_engine import (
+    export_full_presentation_bundle,
+    list_deck_versions,
+    render_themed_pptx,
+    save_deck_version,
+)
+from presentations.storyteller import build_story_deck
+from presentations.template_universe import CATEGORIES, search_catalog, universe_stats
+from presentations.visual_inspector import inspect_pptx_visually
 from research.engine import run_deep_research
 from retrieval.engine import retrieval_engine
 from training.lab import (
@@ -350,6 +373,34 @@ def run_finance(req: FinanceRequest) -> Dict[str, Any]:
     }
 
 
+@app.post("/api/finance/reality-model")
+def run_reality_finance(payload: Dict[str, Any]) -> Dict[str, Any]:
+    export_xlsx = bool(payload.pop("export_xlsx", True))
+    valid_fields = {k: v for k, v in payload.items() if k in RealityFinancialInputs.__dataclass_fields__}
+    inp = RealityFinancialInputs(**valid_fields)
+    model = compute_reality_model(inp)
+    scenarios = run_four_scenarios(inp)
+    sensitivity = run_sensitivity_analysis(inp)
+    checks = run_reality_checks(model)
+    assumptions = build_assumption_register(inp)
+    xlsx_path = str(export_reality_workbook(model, scenarios, sensitivity)) if export_xlsx else None
+    return {
+        "model": model,
+        "scenarios": scenarios,
+        "sensitivity": sensitivity,
+        "reality_checks": checks,
+        "assumption_register": assumptions,
+        "xlsx_path": xlsx_path,
+    }
+
+
+@app.post("/api/strategy/decision-matrix")
+def run_decision_matrix(payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if payload and payload.get("strategies"):
+        return compare_strategies(payload["strategies"], weights=payload.get("weights"))
+    return campuscycle_five_strategies()
+
+
 # --- Pitch Studio ---
 @app.post("/api/pitch/pptx")
 def build_pptx(req: PitchRequest) -> Dict[str, Any]:
@@ -378,6 +429,214 @@ def build_docx(req: DocxRequest) -> Dict[str, Any]:
         except Exception as exc:
             res["pdf_error"] = str(exc)
     return res
+
+
+# --- Presentation Universe (Template Intelligence & Editor) ---
+class MatchRequest(BaseModel):
+    purpose: str = ""
+    audience: str = ""
+    industry: str = ""
+    context: str = ""
+    formality: str = ""
+    duration_minutes: int = 15
+    content_density: str = "medium"
+    visual_identity: str = ""
+
+
+class UniverseDeckRequest(BaseModel):
+    deck_id: Optional[str] = None
+    title: str
+    subtitle: str = "Executive Presentation"
+    theme_id: str = "obsidian_emerald"
+    theme_overrides: Optional[Dict[str, str]] = None
+    density: str = "medium"
+    logo_path: Optional[str] = None
+    slides: List[Dict[str, Any]]
+    finance_inputs: Optional[Dict[str, Any]] = None
+
+
+class RegenerateSlideRequest(BaseModel):
+    deck_title: str
+    slide_title: str
+    instruction: str = "Make it sharper, concise, and quantified."
+    current_bullets: List[str] = []
+
+
+class VersionSaveRequest(BaseModel):
+    deck_spec: Dict[str, Any]
+    note: str = "Saved version"
+
+
+@app.get("/api/universe/stats")
+def api_universe_stats() -> Dict[str, Any]:
+    return {"stats": universe_stats(), "categories": CATEGORIES}
+
+
+@app.get("/api/universe/catalog")
+def api_universe_catalog(kind: str = "themes", category: Optional[str] = None, q: str = "", limit: int = 60) -> List[Dict[str, Any]]:
+    try:
+        return search_catalog(query=q, category=category, kind=kind, limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/universe/match")
+def api_universe_match(req: MatchRequest) -> Dict[str, Any]:
+    return recommend_theme(**req.model_dump())
+
+
+@app.post("/api/universe/render")
+def api_universe_render(req: UniverseDeckRequest) -> Dict[str, Any]:
+    return render_themed_pptx(req.model_dump())
+
+
+@app.post("/api/universe/export-bundle")
+def api_universe_export_bundle(req: UniverseDeckRequest) -> Dict[str, Any]:
+    return export_full_presentation_bundle(req.model_dump(), finance_inputs=req.finance_inputs)
+
+
+@app.post("/api/universe/audit")
+def api_universe_audit(req: UniverseDeckRequest) -> Dict[str, Any]:
+    return audit_presentation(deck_spec=req.model_dump())
+
+
+@app.post("/api/universe/regenerate-slide")
+def api_universe_regen_slide(req: RegenerateSlideRequest) -> Dict[str, Any]:
+    prompt = (
+        f"Presentation: {req.deck_title}\nSlide: {req.slide_title}\n"
+        f"Current bullets: {req.current_bullets}\nInstruction: {req.instruction}\n"
+        "Return ONLY JSON: {\"title\": \"...\", \"bullets\": [\"...\", \"...\"], \"notes\": \"...\"}"
+    )
+    res = ollama_client.generate(prompt=prompt, json_mode=True, temperature=0.35)
+    try:
+        import json
+        return json.loads(res["response"])
+    except Exception:
+        return {"title": req.slide_title, "bullets": req.current_bullets or [res["response"][:200]], "notes": ""}
+
+
+@app.post("/api/universe/logo")
+async def api_universe_logo(file: UploadFile = File(...)) -> Dict[str, Any]:
+    logos_dir = settings.BASE_DIR / "assets" / "logos"
+    logos_dir.mkdir(parents=True, exist_ok=True)
+    dest = logos_dir / Path(file.filename or "logo.png").name
+    with open(dest, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+    return {"logo_path": str(dest)}
+
+
+@app.post("/api/universe/ingest")
+async def api_universe_ingest(
+    file: UploadFile = File(...),
+    title: str = Form(...),
+    source: str = Form("User Upload"),
+    url: str = Form(""),
+    author: str = Form("User"),
+    license_name: str = Form("USER-OWNED"),
+    attribution: str = Form(""),
+    allows_modification: bool = Form(True),
+    allows_redistribution: bool = Form(True),
+    allows_commercial: bool = Form(True),
+    user_owned: bool = Form(True),
+) -> Dict[str, Any]:
+    tmp_dir = settings.BASE_DIR / "presentations" / "user_templates" / "_tmp"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    tmp_path = tmp_dir / Path(file.filename or "template.json").name
+    with open(tmp_path, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+    try:
+        return ingest_template_asset(
+            filepath=tmp_path,
+            title=title,
+            source=source,
+            url=url,
+            author=author,
+            license_name=license_name,
+            attribution=attribution,
+            allows_modification=allows_modification,
+            allows_redistribution=allows_redistribution,
+            allows_commercial=allows_commercial,
+            is_bundled=False,
+            user_owned=user_owned,
+        )
+    except LicenseRejectionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
+@app.get("/api/universe/ingested")
+def api_universe_ingested() -> List[Dict[str, Any]]:
+    return list_ingested_assets()
+
+
+@app.post("/api/universe/versions/{deck_id}")
+def api_save_version(deck_id: str, req: VersionSaveRequest) -> Dict[str, Any]:
+    return save_deck_version(deck_id, req.deck_spec, note=req.note)
+
+
+@app.get("/api/universe/versions/{deck_id}")
+def api_list_versions(deck_id: str) -> List[Dict[str, Any]]:
+    return list_deck_versions(deck_id)
+
+
+class StoryRequest(BaseModel):
+    title: str
+    concept: str
+    purpose: str = "Investor Pitch"
+    audience: str = "Seed Investors"
+    industry: str = "Technology"
+    context: str = "Startup Pitch"
+    duration_minutes: int = 10
+    finance_inputs: Optional[Dict[str, Any]] = None
+    use_llm: bool = True
+
+
+class CoachRequest(BaseModel):
+    deck_spec: Dict[str, Any]
+    duration_minutes: int = 10
+    audience: str = "Competition Judges & Seed Investors"
+    use_llm: bool = True
+
+
+@app.post("/api/universe/story")
+def api_universe_story(req: StoryRequest) -> Dict[str, Any]:
+    return build_story_deck(**req.model_dump())
+
+
+@app.post("/api/universe/coach")
+def api_universe_coach(req: CoachRequest) -> Dict[str, Any]:
+    return generate_coaching_package(**req.model_dump())
+
+
+@app.post("/api/universe/visual-inspect")
+def api_universe_visual_inspect(req: UniverseDeckRequest) -> Dict[str, Any]:
+    res = render_themed_pptx(req.model_dump())
+    return inspect_pptx_visually(Path(res["filepath"]), deck_spec=req.model_dump())
+
+
+# --- Pitch Desk Microsoft PowerPoint MCP ---
+class PitchGenerateModeRequest(BaseModel):
+    deck_spec: Dict[str, Any]
+    mode: str = "powerpoint_mcp"  # "powerpoint_mcp" | "python_pptx"
+    filename: Optional[str] = None
+
+
+@app.get("/api/pitch/ppt-mcp/status")
+def api_ppt_mcp_status() -> Dict[str, Any]:
+    return probe_ppt_mcp_status()
+
+
+@app.post("/api/pitch/generate-with-mode")
+def api_pitch_generate_with_mode(req: PitchGenerateModeRequest) -> Dict[str, Any]:
+    try:
+        return generate_pitch_desk(req.deck_spec, mode=req.mode, filename=req.filename)
+    except PowerPointMCPError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 # --- NEC Battle Mode ---
@@ -532,7 +791,15 @@ def list_outputs() -> List[Dict[str, Any]]:
 
 @app.get("/api/outputs/download")
 def download_output(path: str) -> FileResponse:
-    target = Path(path).resolve()
-    if not str(target).startswith(str(settings.OUTPUTS_DIR.resolve())) or not target.exists():
+    outputs_root = settings.OUTPUTS_DIR.resolve()
+    raw = Path(path)
+    if raw.is_absolute():
+        target = raw.resolve()
+    elif str(raw).startswith("outputs/"):
+        target = (settings.BASE_DIR / raw).resolve()
+    else:
+        target = (outputs_root / raw).resolve()
+
+    if not target.is_relative_to(outputs_root) or not target.is_file() or target.stat().st_size == 0:
         raise HTTPException(status_code=404, detail="Output file not found")
     return FileResponse(path=str(target), filename=target.name)
