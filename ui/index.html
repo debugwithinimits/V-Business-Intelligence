@@ -33,6 +33,8 @@
         <button class="nav-item" data-tab="pitch">Pitch Studio</button>
         <button class="nav-item" data-tab="finance">Financial Studio</button>
         <button class="nav-item" data-tab="nec">NEC Battle Mode</button>
+        <button class="nav-item" data-tab="council">LLM Council</button>
+        <button class="nav-item" data-tab="hub">Tools, Skills & Repos</button>
         <button class="nav-item" data-tab="vault">Knowledge Vault</button>
         <button class="nav-item" data-tab="training">Training Lab</button>
         <button class="nav-item" data-tab="settings">Settings</button>
@@ -259,7 +261,10 @@
                 <button class="btn-ghost" onclick="runNecWorkflowStage(3)">Stage 3: Roadmap, Finance & Risk</button>
                 <button class="btn-ghost" onclick="runNecWorkflowStage(4)">Stage 4: 11-Slide Pitch Draft</button>
               </div>
-              <button class="btn-ghost" onclick="solveNecCase()">One-Shot Quick Solve</button>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <label style="margin:0; display:flex; align-items:center; gap:6px;"><input type="checkbox" id="necExportAll" checked /> Export PPTX+XLSX+PDF</label>
+                <button class="btn-ghost" onclick="solveNecCase()">One-Shot Quick Solve</button>
+              </div>
             </div>
           </div>
 
@@ -278,6 +283,101 @@
           </div>
 
           <div id="necOutput" class="card mt-20 hidden"></div>
+        </section>
+
+        <!-- 7B. MULTI-LLM COUNCIL -->
+        <section id="tab-council" class="tab-panel">
+          <div class="card">
+            <h3>Multi-LLM Council — Serve the Same Tea &amp; Synthesize</h3>
+            <p class="muted">Select local Ollama models and/or configured cloud LLMs (GPT, Gemini, Claude, DeepSeek, Qwen, Perplexity, Grok, Mistral, Kimi, OpenRouter, Groq), or paste responses from your open browser LLM tabs for local Judge synthesis.</p>
+            <div class="mt-12">
+              <label>Council Topic / Prompt</label>
+              <textarea id="councilTopic" rows="3" placeholder="Enter your challenge, architecture question, or NEC case brief..."></textarea>
+            </div>
+            <div class="row-actions">
+              <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
+                <label style="margin:0;"><input type="checkbox" id="councilUseRag" checked /> Ground in Knowledge Vault</label>
+                <label style="margin:0;"><input type="checkbox" id="councilAllowExternal" /> Allow External APIs (when keys set)</label>
+              </div>
+              <button class="btn-primary" onclick="runCouncilDebate()">Run Council Debate</button>
+            </div>
+            <div class="mt-12">
+              <label>Council Members (Select Providers)</label>
+              <div id="councilProvidersGrid" class="form-grid mt-12">Loading providers...</div>
+            </div>
+          </div>
+
+          <div class="grid-2 mt-20">
+            <div class="card">
+              <h3>Browser-Tab Council Synthesizer</h3>
+              <p class="muted">Paste replies from your open browser tabs (ChatGPT, Gemini, Claude, DeepSeek, Qwen, Perplexity, etc.) separated by <code>---</code> or one per box.</p>
+              <textarea id="browserCouncilPaste" rows="6" class="mt-12" placeholder="[ChatGPT]: ...&#10;---&#10;[Claude]: ...&#10;---&#10;[DeepSeek]: ..."></textarea>
+              <div class="row-actions">
+                <button class="btn-primary" onclick="synthesizeBrowserCouncil()">Synthesize Browser Replies Locally</button>
+              </div>
+            </div>
+            <div class="card">
+              <h3>API Keys (Optional — Stored Locally)</h3>
+              <div class="form-grid mt-12">
+                <div>
+                  <label>Provider</label>
+                  <select id="councilKeyProvider">
+                    <option value="openai">OpenAI (GPT)</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="claude">Anthropic Claude</option>
+                    <option value="deepseek">DeepSeek</option>
+                    <option value="qwen">Qwen</option>
+                    <option value="perplexity">Perplexity</option>
+                    <option value="grok">xAI Grok</option>
+                    <option value="mistral">Mistral</option>
+                    <option value="kimi">Kimi</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="groq">Groq</option>
+                  </select>
+                </div>
+                <div>
+                  <label>API Key</label>
+                  <input id="councilKeyValue" type="password" placeholder="sk-..." />
+                </div>
+              </div>
+              <div class="row-actions">
+                <button class="btn-ghost" onclick="saveCouncilKey()">Save Key</button>
+                <span id="councilKeyStatus" class="muted"></span>
+              </div>
+            </div>
+          </div>
+
+          <div id="councilOutput" class="card mt-20 hidden"></div>
+        </section>
+
+        <!-- 7C. TOOLS, SKILLS & REPOS HUB -->
+        <section id="tab-hub" class="tab-panel">
+          <div class="grid-2">
+            <div class="card">
+              <h3>Installed CLI Tools &amp; Token Saver (RTK)</h3>
+              <div id="hubToolsList" class="mt-12">Loading...</div>
+              <div class="row-actions">
+                <input id="rtkCmdInput" type="text" value="git status" placeholder="e.g. git status, git log, ls" style="flex:1;" />
+                <button class="btn-primary" onclick="runHubRtk()">Run via RTK</button>
+              </div>
+              <pre id="rtkOutput" class="md-out mt-12 muted"></pre>
+            </div>
+            <div class="card">
+              <h3>Attach Local Git Repository</h3>
+              <p class="muted">Register another repo and optionally index its docs/README into the Knowledge Vault.</p>
+              <div class="mt-12"><label>Repo Name</label><input id="repoNameInput" type="text" placeholder="my-repo" /></div>
+              <div class="mt-12"><label>Local Path or Git URL</label><input id="repoLocInput" type="text" placeholder="/Users/anantraj/..." /></div>
+              <div class="row-actions">
+                <label style="margin:0;"><input type="checkbox" id="repoIndexCheck" checked /> Index into Knowledge Vault</label>
+                <button class="btn-primary" onclick="registerHubRepo()">Add Repo</button>
+              </div>
+              <div id="hubReposList" class="mt-12"></div>
+            </div>
+          </div>
+          <div class="card mt-20">
+            <h3>Discovered Local Skills (<span id="hubSkillsCount">0</span>)</h3>
+            <div id="hubSkillsList" class="mt-12">Loading...</div>
+          </div>
         </section>
 
         <!-- 8. KNOWLEDGE VAULT -->

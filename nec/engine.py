@@ -78,10 +78,23 @@ def solve_nec_challenge(
         json_mode=True,
     )
 
+    raw_resp = gen["response"].strip()
+    if "```" in raw_resp:
+        for part in raw_resp.split("```"):
+            c = part.strip()
+            if c.lower().startswith("json"):
+                c = c[4:].strip()
+            if c.startswith("{"):
+                raw_resp = c
+                break
+    s_idx, e_idx = raw_resp.find("{"), raw_resp.rfind("}")
+    if s_idx != -1 and e_idx > s_idx:
+        raw_resp = raw_resp[s_idx : e_idx + 1]
     try:
-        solution = json.loads(gen["response"])
+        solution = json.loads(raw_resp)
     except json.JSONDecodeError:
         solution = {
+            "_parse_warning": "Model output was not valid JSON; fallback template applied.",
             "problem_analysis": gen["response"][:800],
             "proposed_solution": "See problem analysis output.",
             "execution_plan": ["Phase 1: Validation", "Phase 2: Pilot Launch", "Phase 3: Scale"],

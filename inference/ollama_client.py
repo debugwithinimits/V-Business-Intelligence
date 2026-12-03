@@ -72,6 +72,16 @@ class OllamaClient:
             if name and not name.startswith(target_model):
                 self.unload_model(name)
 
+    def _resolve_model(self, requested: Optional[str]) -> str:
+        target = requested or settings.DEFAULT_MODEL
+        installed = [m.get("name") or m.get("model") for m in self.list_models()]
+        installed = [n for n in installed if n]
+        if not installed:
+            return target
+        if any(n == target or n.startswith(f"{target}:") for n in installed):
+            return target
+        return installed[0]
+
     def generate(
         self,
         prompt: str,
@@ -82,7 +92,7 @@ class OllamaClient:
         json_mode: bool = False,
         think: bool = False,
     ) -> Dict[str, Any]:
-        target_model = model or settings.DEFAULT_MODEL
+        target_model = self._resolve_model(model)
         self._ensure_single_model_loaded(target_model)
         ok, msg = resource_manager.check_can_run(required_free_gb=0.5)
         if not ok:
@@ -134,7 +144,7 @@ class OllamaClient:
         temperature: float = 0.3,
         think: bool = False,
     ) -> Dict[str, Any]:
-        target_model = model or settings.DEFAULT_MODEL
+        target_model = self._resolve_model(model)
         self._ensure_single_model_loaded(target_model)
         ok, msg = resource_manager.check_can_run(required_free_gb=0.5)
         if not ok:

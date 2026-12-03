@@ -464,6 +464,128 @@ async function unloadAllModels() {
   refreshStatus();
 }
 
+// --- Multi-LLM Council ---
+let councilProvidersCache = [];
+
+async function loadCouncilProviders() {
+  try {
+    councilProvidersCache = await api("/api/council/providers");
+    const grid = document.getElementById("councilProvidersGrid");
+    if (!grid) return;
+    grid.innerHTML = councilProvidersCache.map((p) => {
+      const checked = p.id === "ollama" && p.configured ? "checked" : "";
+      const badge = p.configured ? "Ready" : "Browser / Key Needed";
+      return `<label style="display:flex; align-items:center; gap:8px; background:var(--bg); border:1px solid var(--border); padding:8px 10px; border-radius:8px;">
+        <input type="checkbox" class="council-member-chk" value="${p.id}" data-model="${p.default_model}" ${checked} />
+        <span><strong>${p.label}</strong><br><small class="muted">${p.default_model} (${badge})</small></span>
+      </label>`;
+    }).join("");
+  } catch (e) {}
+}
+
+async function saveCouncilKey() {
+  const provider = document.getElementById("councilKeyProvider").value;
+  const api_key = document.getElementById("councilKeyValue").value;
+  const res = await api("/api/council/keys", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider, api_key }),
+  });
+  document.getElementById("councilKeyStatus").textContent = `${res.provider}: ${res.configured ? "Saved" : "Cleared"}`;
+  document.getElementById("councilKeyValue").value = "";
+  loadCouncilProviders();
+}
+
+async function runCouncilDebate() {
+  const topic = document.getElementById("councilTopic").value.trim();
+  if (!topic) { alert("Enter a council topic first."); return; }
+  const members = Array.from(document.querySelectorAll(".council-member-chk:checked")).map((el) => ({
+    provider: el.value,
+    model: el.dataset.model,
+  }));
+  if (!members.length) { alert("Select at least one council member."); return; }
+  const out = document.getElementById("councilOutput");
+  out.classList.remove("hidden");
+  out.innerHTML = "Serving the same prompt to selected Council members &amp; synthesizing...";
+  try {
+    const res = await api("/api/council/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        topic,
+        members,
+        use_rag: document.getElementById("councilUseRag").checked,
+        allow_external: document.getElementById("councilAllowExternal").checked,
+      }),
+    });
+    const cards = res.members.map((m) =>
+      `<div class="card mt-12"><strong>${m.provider} (${m.model})</strong> — ${m.ok ? `${m.elapsed_sec}s` : "Failed"}<pre class="md-out mt-12">${m.ok ? m.response : m.error}</pre></div>`
+    ).join("");
+    out.innerHTML = `<h3>Judge Synthesis</h3><pre class="md-out mt-12">${res.synthesis}</pre><h3 class="mt-20">Individual Member Responses</h3>${cards}`;
+  } catch (e) { out.innerHTML = `Error: ${e.message}`; }
+}
+
+async function synthesizeBrowserCouncil() {
+  const topic = document.getElementById("councilTopic").value.trim() || "Browser LLM Council Synthesis";
+  const raw = document.getElementById("browserCouncilPaste").value.trim();
+  if (!raw) return;
+  const parts = raw.split(/\n---\n/).map((chunk, i) => ({ name: `Browser LLM ${i + 1}`, text: chunk.trim() }));
+  const out = document.getElementById("councilOutput");
+  out.classList.remove("hidden");
+  out.innerHTML = "Synthesizing browser council responses locally...";
+  try {
+    const res = await api("/api/council/synthesize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic, responses: parts }),
+    });
+    out.innerHTML = `<h3>Browser Council Synthesis (${res.models_count} models • ${res.judge_model})</h3><pre class="md-out mt-12">${res.synthesis}</pre>`;
+  } catch (e) { out.innerHTML = `Error: ${e.message}`; }
+}
+
+// --- Tools, Skills & Repos Hub ---
+async function loadHubOverview() {
+  try {
+    const data = await api("/api/hub/overview");
+    document.getElementById("hubToolsList").innerHTML = data.tools.map((t) =>
+      `<div class="file-item"><span><strong>${t.name}</strong> — <span class="muted">${t.description}</span></span><span class="chip">${t.installed ? "Installed" : "Missing"}</span></div>`
+    ).join("");
+    document.getElementById("hubReposList").innerHTML = data.repos.map((r) =>
+      `<div class="file-item"><span><strong>${r.name}</strong> (${r.location})</span><span class="chip">${r.indexed ? "Indexed" : "Registered"}</span></div>`
+    ).join("") || '<div class="muted">No external repos registered yet.</div>';
+    document.getElementById("hubSkillsCount").textContent = data.skills.length;
+    document.getElementById("hubSkillsList").innerHTML = data.skills.slice(0, 40).map((s) =>
+      `<div class="file-item"><span><strong>${s.name}</strong></span><span class="muted">${s.description || s.path}</span></div>`
+    ).join("");
+  } catch (e) {}
+}
+
+async function registerHubRepo() {
+  const name = document.getElementById("repoNameInput").value.trim();
+  const location = document.getElementById("repoLocInput").value.trim();
+  if (!location) return;
+  await api("/api/hub/repos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, location, index_into_vault: document.getElementById("repoIndexCheck").checked }),
+  });
+  loadHubOverview();
+  refreshStatus();
+}
+
+async function runHubRtk() {
+  const subcommand = document.getElementById("rtkCmdInput").value.trim();
+  const out = document.getElementById("rtkOutput");
+  try {
+    const res = await api("/api/hub/rtk", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subcommand }),
+    });
+    out.textContent = res.output || "(no output)";
+  } catch (e) { out.textContent = `Error: ${e.message}`; }
+}
+
 // Boot
 refreshStatus();
 loadStartupModules();
@@ -471,3 +593,5 @@ loadNecCases();
 loadNecWorkflows();
 loadVaultDocs();
 loadAdapters();
+loadCouncilProviders();
+loadHubOverview();

@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import shutil
 import uuid
 from pathlib import Path
@@ -40,9 +41,20 @@ from training.lab import (
     run_lora_training,
 )
 
+from council.engine import get_provider_status, run_council, synthesize_browser_responses
+from tools_hub.registry import add_repo, discover_skills, list_installed_tools, list_repos, run_rtk_command
+
 apply_offline_environment()
 
-app = FastAPI(title=settings.APP_NAME, version=settings.APP_VERSION)
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if retrieval_engine.stats()["total_documents"] == 0:
+        retrieval_engine.index_directory(settings.KNOWLEDGE_LIBRARY_DIR)
+    yield
+
+
+app = FastAPI(title=settings.APP_NAME, version=settings.APP_VERSION, lifespan=lifespan)
 
 static_dir = settings.BASE_DIR / "ui" / "static"
 static_dir.mkdir(parents=True, exist_ok=True)
@@ -166,11 +178,7 @@ class SettingUpdateRequest(BaseModel):
     value: Any
 
 
-# --- Startup Hook: Index Permanent Knowledge Library if empty ---
-@app.on_event("startup")
-def on_startup() -> None:
-    if retrieval_engine.stats()["total_documents"] == 0:
-        retrieval_engine.index_directory(settings.KNOWLEDGE_LIBRARY_DIR)
+# --- Startup Hook handled via lifespan ---
 
 
 # --- UI Entry ---
@@ -536,3 +544,94 @@ def download_output(path: str) -> FileResponse:
     if not str(target).startswith(str(settings.OUTPUTS_DIR.resolve())) or not target.exists():
         raise HTTPException(status_code=404, detail="Output file not found")
     return FileResponse(path=str(target), filename=target.name)
+
+
+# --- Multi-LLM Council ---
+class CouncilRunRequest(BaseModel):
+    topic: str
+    members: List[Dict[str, str]]
+    judge_model: Optional[str] = None
+    use_rag: bool = True
+    allow_external: bool = False
+
+
+class CouncilKeyRequest(BaseModel):
+    provider: str
+    api_key: str
+
+
+class CouncilSynthesizeRequest(BaseModel):
+    topic: str
+    responses: List[Dict[str, str]]
+    judge_model: Optional[str] = None
+
+
+@app.get("/api/council/providers")
+def council_providers() -> List[Dict[str, Any]]:
+    return get_provider_status()
+
+
+@app.post("/api/council/keys")
+def council_save_key(req: CouncilKeyRequest) -> Dict[str, Any]:
+    keys = db.get_setting("council_api_keys", {}) or {}
+    if req.api_key.strip():
+        keys[req.provider] = req.api_key.strip()
+    else:
+        keys.pop(req.provider, None)
+    db.set_setting("council_api_keys", keys)
+    return {"status": "saved", "provider": req.provider, "configured": bool(req.api_key.strip())}
+
+
+@app.post("/api/council/run")
+def council_run(req: CouncilRunRequest) -> Dict[str, Any]:
+    judge = req.judge_model or db.get_setting("active_model", settings.DEFAULT_MODEL)
+    return run_council(
+        topic=req.topic,
+        members=req.members,
+        judge_model=judge,
+        use_rag=req.use_rag,
+        allow_external=req.allow_external,
+    )
+
+
+@app.post("/api/council/synthesize")
+def council_synthesize(req: CouncilSynthesizeRequest) -> Dict[str, Any]:
+    judge = req.judge_model or db.get_setting("active_model", settings.DEFAULT_MODEL)
+    try:
+        return synthesize_browser_responses(topic=req.topic, responses=req.responses, judge_model=judge)
+    except (ValueError, OllamaOfflineError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+# --- Tools, Skills & Repos Hub ---
+class RepoAddRequest(BaseModel):
+    name: str
+    location: str
+    index_into_vault: bool = False
+
+
+class RtkRunRequest(BaseModel):
+    subcommand: str = "git status"
+    target_dir: Optional[str] = None
+
+
+@app.get("/api/hub/overview")
+def hub_overview() -> Dict[str, Any]:
+    return {
+        "tools": list_installed_tools(),
+        "skills": discover_skills(),
+        "repos": list_repos(),
+    }
+
+
+@app.post("/api/hub/repos")
+def hub_add_repo(req: RepoAddRequest) -> Dict[str, Any]:
+    return add_repo(name=req.name, path_or_url=req.location, index_into_vault=req.index_into_vault)
+
+
+@app.post("/api/hub/rtk")
+def hub_run_rtk(req: RtkRunRequest) -> Dict[str, Any]:
+    try:
+        return run_rtk_command(subcommand=req.subcommand, target_dir=req.target_dir)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))

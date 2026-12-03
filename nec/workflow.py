@@ -18,17 +18,29 @@ def _now() -> str:
 
 def _parse_json_safe(text: str, fallback: Dict[str, Any]) -> Dict[str, Any]:
     cleaned = text.strip()
-    if cleaned.startswith("```"):
-        cleaned = cleaned.strip("`")
-        if cleaned.lower().startswith("json"):
-            cleaned = cleaned[4:].strip()
+    if "```" in cleaned:
+        parts = cleaned.split("```")
+        for part in parts:
+            candidate = part.strip()
+            if candidate.lower().startswith("json"):
+                candidate = candidate[4:].strip()
+            if candidate.startswith("{"):
+                cleaned = candidate
+                break
+    # Extract outermost JSON object if surrounded by prose
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        cleaned = cleaned[start : end + 1]
     try:
         data = json.loads(cleaned)
         if isinstance(data, dict):
             return data
     except Exception:
         pass
-    return fallback
+    out = dict(fallback)
+    out["_parse_warning"] = "Model output was not valid JSON; fallback template applied."
+    return out
 
 
 def create_workflow(
