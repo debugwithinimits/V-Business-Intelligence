@@ -635,3 +635,53 @@ def hub_run_rtk(req: RtkRunRequest) -> Dict[str, Any]:
         return run_rtk_command(subcommand=req.subcommand, target_dir=req.target_dir)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+# --- AirLLM Heavy Local Models (Merged lyogavin/airllm) ---
+class AirLLMDownloadRequest(BaseModel):
+    repo_id: str
+
+
+class AirLLMRunRequest(BaseModel):
+    prompt: str
+    model: str
+    max_new_tokens: int = 64
+    fallback_to_ollama: bool = False
+
+
+@app.get("/api/airllm/status")
+def airllm_status() -> Dict[str, Any]:
+    from inference.airllm_adapter import airllm_adapter
+    return {
+        "available": airllm_adapter.is_available(),
+        "local_models": airllm_adapter.list_local_models(),
+        "macos_supported_architectures": ["LlamaForCausalLM", "MistralForCausalLM"],
+        "recommended_repos": [
+            "mlx-community/Llama-3.2-1B-Instruct-4bit",
+            "mistralai/Mistral-7B-Instruct-v0.3",
+            "meta-llama/Llama-3.1-70B-Instruct",
+        ],
+    }
+
+
+@app.post("/api/airllm/download")
+def airllm_download(req: AirLLMDownloadRequest) -> Dict[str, Any]:
+    from inference.airllm_adapter import AirLLMError, airllm_adapter
+    try:
+        return airllm_adapter.download_model(req.repo_id)
+    except AirLLMError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/airllm/run")
+def airllm_run(req: AirLLMRunRequest) -> Dict[str, Any]:
+    try:
+        return inference_router.generate(
+            prompt=req.prompt,
+            backend="airllm",
+            model=req.model,
+            fallback_to_ollama=req.fallback_to_ollama,
+            max_new_tokens=req.max_new_tokens,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))

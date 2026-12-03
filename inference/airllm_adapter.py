@@ -156,6 +156,57 @@ class AirLLMAdapter(InferenceBackend):
             "ram_after_gb": ram_after,
         }
 
+    def list_local_models(self) -> List[Dict[str, Any]]:
+        """List locally downloaded AirLLM model directories under models/airllm/."""
+        airllm_dir = settings.MODELS_DIR / "airllm"
+        if not airllm_dir.exists():
+            return []
+        out: List[Dict[str, Any]] = []
+        for p in sorted(airllm_dir.iterdir()):
+            if p.is_dir():
+                size_bytes = sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
+                out.append({
+                    "name": p.name,
+                    "path": str(p),
+                    "size_gb": round(size_bytes / (1024 ** 3), 2),
+                    "has_config": (p / "config.json").exists(),
+                })
+        return out
+
+    def download_model(self, repo_id: str) -> Dict[str, Any]:
+        """Download a HuggingFace model into models/airllm/ using .venv_airllm."""
+        if not self.is_available():
+            raise AirLLMError("AirLLM environment (.venv_airllm) is not installed.")
+        clean_id = repo_id.strip()
+        if not clean_id or "/" not in clean_id:
+            raise AirLLMError("Provide a valid HuggingFace repo ID like 'mistralai/Mistral-7B-Instruct-v0.3'.")
+        ok, msg = resource_manager.check_can_run(required_free_gb=1.0)
+        if not ok:
+            raise AirLLMError(f"Resource check failed: {msg}")
+
+        target_dir = settings.MODELS_DIR / "airllm" / clean_id.replace("/", "--")
+        target_dir.mkdir(parents=True, exist_ok=True)
+        dl_code = (
+            "import sys\n"
+            "from huggingface_hub import snapshot_download\n"
+            "repo_id, local_dir = sys.argv[1], sys.argv[2]\n"
+            "path = snapshot_download(repo_id=repo_id, local_dir=local_dir)\n"
+            "print(path)\n"
+        )
+        env = os.environ.copy()
+        env.pop("HF_HUB_OFFLINE", None)
+        env.pop("TRANSFORMERS_OFFLINE", None)
+        proc = subprocess.run(
+            [str(self.venv_python), "-c", dl_code, clean_id, str(target_dir)],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=1800,
+        )
+        if proc.returncode != 0:
+            raise AirLLMError(f"Download failed: {proc.stderr[-600:] or proc.stdout[-400:]}")
+        return {"status": "downloaded", "repo_id": clean_id, "local_path": str(target_dir)}
+
     def chat(
         self,
         messages: List[Dict[str, str]],

@@ -443,6 +443,31 @@
             </div>
             <div id="benchmarkResult" class="mt-12"></div>
           </div>
+
+          <div class="card mt-20">
+            <h3>AirLLM Heavy 70B+ Local Runner (Merged lyogavin/airllm • Mac MLX)</h3>
+            <p class="muted">Streams model layers one-by-one from SSD so 8B–70B+ Llama/Mistral models run in 16 GB RAM (~20s/tok for 8B, ~2.5–3m/tok for 70B). Best for offline batch verification.</p>
+            <div class="mt-12"><span class="chip" id="airllmStatusChip">AirLLM: Checking...</span></div>
+            <div class="form-grid mt-12">
+              <div>
+                <label>Download HuggingFace Model (Llama / Mistral)</label>
+                <input id="airllmRepoInput" type="text" placeholder="mistralai/Mistral-7B-Instruct-v0.3" />
+              </div>
+              <div class="row-actions">
+                <button class="btn-primary" onclick="downloadAirllmModel()">Download to Local SSD</button>
+              </div>
+            </div>
+            <div id="airllmLocalModels" class="mt-12 muted">No AirLLM models downloaded yet.</div>
+            <div class="mt-12">
+              <label>Run Layer-by-Layer Inference</label>
+              <input id="airllmModelPath" type="text" placeholder="/Users/anantraj/Desktop/NECCC/V-Business-Intelligence/models/airllm/..." />
+              <textarea id="airllmPrompt" rows="2" class="mt-12" placeholder="Batch verification prompt for AirLLM..."></textarea>
+              <div class="row-actions">
+                <button class="btn-primary" onclick="runAirllmPrompt()">Run AirLLM (Unloads Ollama First)</button>
+              </div>
+              <pre id="airllmOutput" class="md-out mt-12"></pre>
+            </div>
+          </div>
         </section>
       </div>
     </main>

@@ -586,6 +586,54 @@ async function runHubRtk() {
   } catch (e) { out.textContent = `Error: ${e.message}`; }
 }
 
+// --- AirLLM Heavy Local Runner ---
+async function loadAirllmStatus() {
+  try {
+    const s = await api("/api/airllm/status");
+    const chip = document.getElementById("airllmStatusChip");
+    if (chip) chip.textContent = s.available ? "AirLLM 4.0.1 (MLX): Ready" : "AirLLM: Unavailable";
+    const list = document.getElementById("airllmLocalModels");
+    if (list) {
+      list.innerHTML = s.local_models.length
+        ? s.local_models.map((m) => `<div class="file-item"><span><strong>${m.name}</strong> (${m.size_gb} GB)</span><button class="btn-sm btn-ghost" onclick="document.getElementById('airllmModelPath').value='${m.path}'">Select</button></div>`).join("")
+        : '<div class="muted">No AirLLM models downloaded yet. Recommended: ' + s.recommended_repos.join(", ") + "</div>";
+    }
+  } catch (e) {}
+}
+
+async function downloadAirllmModel() {
+  const repo_id = document.getElementById("airllmRepoInput").value.trim();
+  if (!repo_id) return;
+  const out = document.getElementById("airllmOutput");
+  out.textContent = `Downloading ${repo_id} into models/airllm/ (this may take several minutes)...`;
+  try {
+    const res = await api("/api/airllm/download", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ repo_id }),
+    });
+    out.textContent = `Downloaded to: ${res.local_path}`;
+    document.getElementById("airllmModelPath").value = res.local_path;
+    loadAirllmStatus();
+  } catch (e) { out.textContent = `Error: ${e.message}`; }
+}
+
+async function runAirllmPrompt() {
+  const model = document.getElementById("airllmModelPath").value.trim();
+  const prompt = document.getElementById("airllmPrompt").value.trim();
+  if (!model || !prompt) return;
+  const out = document.getElementById("airllmOutput");
+  out.textContent = "Unloading Ollama & streaming layers from SSD via AirLLM MLX...";
+  try {
+    const res = await api("/api/airllm/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, prompt, max_new_tokens: 64 }),
+    });
+    out.textContent = `[${res.backend} • ${res.wall_time_sec}s]\n\n${res.response}`;
+  } catch (e) { out.textContent = `Error: ${e.message}`; }
+}
+
 // Boot
 refreshStatus();
 loadStartupModules();
@@ -595,3 +643,4 @@ loadVaultDocs();
 loadAdapters();
 loadCouncilProviders();
 loadHubOverview();
+loadAirllmStatus();
