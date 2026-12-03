@@ -14,7 +14,6 @@ from agents.startup_lab import STARTUP_MODULES, run_startup_lab
 from core.config import settings
 from core.database import db
 from core.resource_manager import apply_offline_environment, resource_manager
-from core.secrets import set_api_key
 from finance.engine import (
     FinancialInputs,
     compute_financial_model,
@@ -41,8 +40,6 @@ from training.lab import (
     prepare_instruction_dataset,
     run_lora_training,
 )
-
-from council.engine import get_provider_status, run_council, synthesize_browser_responses
 from tools_hub.registry import add_repo, discover_skills, list_installed_tools, list_repos, run_rtk_command
 
 apply_offline_environment()
@@ -116,6 +113,7 @@ class ChatRequest(BaseModel):
     message: str
     conversation_id: Optional[str] = None
     model: Optional[str] = None
+    backend: str = "ollama"
     use_rag: bool = True
 
 
@@ -289,19 +287,27 @@ def ask_v(req: ChatRequest) -> Dict[str, Any]:
     messages.append({"role": "user", "content": user_content})
 
     try:
-        res = ollama_client.chat(messages=messages, model=model, num_ctx=settings.DEFAULT_NUM_CTX)
-    except OllamaOfflineError as exc:
+        res = inference_router.chat(
+            messages=messages,
+            backend=req.backend,
+            model=model if req.backend != "airllm" else req.model,
+            num_ctx=settings.DEFAULT_NUM_CTX,
+        )
+    except Exception as exc:
         raise HTTPException(status_code=503, detail=str(exc))
 
-    db.save_message(conv_id, req.message[:60], model, "user", req.message)
-    db.save_message(conv_id, req.message[:60], model, "assistant", res["message"], citations)
+    reply_text = res.get("message") or res.get("response", "")
+    used_model = res.get("model", model)
+    db.save_message(conv_id, req.message[:60], used_model, "user", req.message)
+    db.save_message(conv_id, req.message[:60], used_model, "assistant", reply_text, citations)
 
     return {
         "conversation_id": conv_id,
-        "model": model,
-        "reply": res["message"],
+        "backend": res.get("backend", req.backend),
+        "model": used_model,
+        "reply": reply_text,
         "citations": citations,
-        "tokens_per_sec": res["tokens_per_sec"],
+        "tokens_per_sec": res.get("tokens_per_sec", 0.0),
     }
 
 
@@ -563,59 +569,7 @@ def download_output(path: str) -> FileResponse:
     return FileResponse(path=str(target), filename=target.name)
 
 
-# --- Multi-LLM Council ---
-class CouncilRunRequest(BaseModel):
-    topic: str
-    members: List[Dict[str, str]]
-    judge_model: Optional[str] = None
-    use_rag: bool = True
-    allow_external: bool = False
-
-
-class CouncilKeyRequest(BaseModel):
-    provider: str
-    api_key: str
-
-
-class CouncilSynthesizeRequest(BaseModel):
-    topic: str
-    responses: List[Dict[str, str]]
-    judge_model: Optional[str] = None
-
-
-@app.get("/api/council/providers")
-def council_providers() -> List[Dict[str, Any]]:
-    return get_provider_status()
-
-
-@app.post("/api/council/keys")
-def council_save_key(req: CouncilKeyRequest) -> Dict[str, Any]:
-    configured = set_api_key(req.provider, req.api_key)
-    return {"status": "saved", "provider": req.provider, "configured": configured, "storage": "macos_keychain"}
-
-
-@app.post("/api/council/run")
-def council_run(req: CouncilRunRequest) -> Dict[str, Any]:
-    judge = req.judge_model or db.get_setting("active_model", settings.DEFAULT_MODEL)
-    return run_council(
-        topic=req.topic,
-        members=req.members,
-        judge_model=judge,
-        use_rag=req.use_rag,
-        allow_external=req.allow_external,
-    )
-
-
-@app.post("/api/council/synthesize")
-def council_synthesize(req: CouncilSynthesizeRequest) -> Dict[str, Any]:
-    judge = req.judge_model or db.get_setting("active_model", settings.DEFAULT_MODEL)
-    try:
-        return synthesize_browser_responses(topic=req.topic, responses=req.responses, judge_model=judge)
-    except (ValueError, OllamaOfflineError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-
-
-# --- Tools, Skills & Repos Hub ---
+# --- Tools, Skills & Repos Hub (100% Offline) ---
 class RepoAddRequest(BaseModel):
     name: str
     location: str

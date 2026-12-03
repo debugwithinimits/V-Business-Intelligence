@@ -225,14 +225,23 @@ async function sendAskV() {
   box.scrollTop = box.scrollHeight;
 
   try {
+    const backend = document.getElementById("askBackendSelect").value;
+    const airllmPath = document.getElementById("askAirllmPath").value.trim();
+    const payload = {
+      message: msg,
+      conversation_id: currentConvId,
+      backend,
+      use_rag: document.getElementById("askUseRag").checked,
+    };
+    if (backend === "airllm" && airllmPath) payload.model = airllmPath;
     const res = await api("/api/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: msg, conversation_id: currentConvId, use_rag: document.getElementById("askUseRag").checked }),
+      body: JSON.stringify(payload),
     });
     currentConvId = res.conversation_id;
     const cites = res.citations.length ? `\n\nSources: ${res.citations.map((c) => `${c.filename} (p.${c.page_number})`).join(", ")}` : "";
-    thinking.textContent = `${res.reply}${cites}\n\n[${res.model} • ${res.tokens_per_sec} tok/s]`;
+    thinking.textContent = `${res.reply}${cites}\n\n[${res.backend || backend} • ${res.model} • ${res.tokens_per_sec} tok/s]`;
   } catch (e) {
     thinking.textContent = `Error: ${e.message}`;
   }
@@ -473,86 +482,7 @@ async function unloadAllModels() {
   refreshStatus();
 }
 
-// --- Multi-LLM Council ---
-let councilProvidersCache = [];
-
-async function loadCouncilProviders() {
-  try {
-    councilProvidersCache = await api("/api/council/providers");
-    const grid = document.getElementById("councilProvidersGrid");
-    if (!grid) return;
-    grid.innerHTML = councilProvidersCache.map((p) => {
-      const checked = p.id === "ollama" && p.configured ? "checked" : "";
-      const badge = p.configured ? "Ready" : "Browser / Key Needed";
-      return `<label style="display:flex; align-items:center; gap:8px; background:var(--bg); border:1px solid var(--border); padding:8px 10px; border-radius:8px;">
-        <input type="checkbox" class="council-member-chk" value="${p.id}" data-model="${p.default_model}" ${checked} />
-        <span><strong>${p.label}</strong><br><small class="muted">${p.default_model} (${badge})</small></span>
-      </label>`;
-    }).join("");
-  } catch (e) {}
-}
-
-async function saveCouncilKey() {
-  const provider = document.getElementById("councilKeyProvider").value;
-  const api_key = document.getElementById("councilKeyValue").value;
-  const res = await api("/api/council/keys", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ provider, api_key }),
-  });
-  document.getElementById("councilKeyStatus").textContent = `${res.provider}: ${res.configured ? "Saved" : "Cleared"}`;
-  document.getElementById("councilKeyValue").value = "";
-  loadCouncilProviders();
-}
-
-async function runCouncilDebate() {
-  const topic = document.getElementById("councilTopic").value.trim();
-  if (!topic) { alert("Enter a council topic first."); return; }
-  const members = Array.from(document.querySelectorAll(".council-member-chk:checked")).map((el) => ({
-    provider: el.value,
-    model: el.dataset.model,
-  }));
-  if (!members.length) { alert("Select at least one council member."); return; }
-  const out = document.getElementById("councilOutput");
-  out.classList.remove("hidden");
-  out.innerHTML = "Serving the same prompt to selected Council members &amp; synthesizing...";
-  try {
-    const res = await api("/api/council/run", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        topic,
-        members,
-        use_rag: document.getElementById("councilUseRag").checked,
-        allow_external: document.getElementById("councilAllowExternal").checked,
-      }),
-    });
-    const cards = res.members.map((m) =>
-      `<div class="card mt-12"><strong>${escapeHtml(m.provider)} (${escapeHtml(m.model)})</strong> — ${m.ok ? `${escapeHtml(m.elapsed_sec)}s` : "Failed"}<pre class="md-out mt-12">${escapeHtml(m.ok ? m.response : m.error)}</pre></div>`
-    ).join("");
-    out.innerHTML = `<h3>Judge Synthesis</h3><pre class="md-out mt-12">${escapeHtml(res.synthesis)}</pre><h3 class="mt-20">Individual Member Responses</h3>${cards}`;
-  } catch (e) { out.innerHTML = `Error: ${e.message}`; }
-}
-
-async function synthesizeBrowserCouncil() {
-  const topic = document.getElementById("councilTopic").value.trim() || "Browser LLM Council Synthesis";
-  const raw = document.getElementById("browserCouncilPaste").value.trim();
-  if (!raw) return;
-  const parts = raw.split(/\n---\n/).map((chunk, i) => ({ name: `Browser LLM ${i + 1}`, text: chunk.trim() }));
-  const out = document.getElementById("councilOutput");
-  out.classList.remove("hidden");
-  out.innerHTML = "Synthesizing browser council responses locally...";
-  try {
-    const res = await api("/api/council/synthesize", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ topic, responses: parts }),
-    });
-    out.innerHTML = `<h3>Browser Council Synthesis (${escapeHtml(res.models_count)} models • ${escapeHtml(res.judge_model)})</h3><pre class="md-out mt-12">${escapeHtml(res.synthesis)}</pre>`;
-  } catch (e) { out.innerHTML = `Error: ${e.message}`; }
-}
-
-// --- Tools, Skills & Repos Hub ---
+// --- Tools, Skills & Repos Hub (100% Offline) ---
 async function loadHubOverview() {
   try {
     const data = await api("/api/hub/overview");
@@ -650,6 +580,5 @@ loadNecCases();
 loadNecWorkflows();
 loadVaultDocs();
 loadAdapters();
-loadCouncilProviders();
 loadHubOverview();
 loadAirllmStatus();

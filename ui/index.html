@@ -33,7 +33,6 @@
         <button class="nav-item" data-tab="pitch">Pitch Studio</button>
         <button class="nav-item" data-tab="finance">Financial Studio</button>
         <button class="nav-item" data-tab="nec">NEC Battle Mode</button>
-        <button class="nav-item" data-tab="council">LLM Council</button>
         <button class="nav-item" data-tab="hub">Tools, Skills & Repos</button>
         <button class="nav-item" data-tab="vault">Knowledge Vault</button>
         <button class="nav-item" data-tab="training">Training Lab</button>
@@ -90,7 +89,15 @@
         <section id="tab-ask" class="tab-panel">
           <div class="card chat-container">
             <div class="chat-header">
-              <label><input type="checkbox" id="askUseRag" checked /> Ground answers in Knowledge Vault (Local RAG)</label>
+              <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+                <label style="margin:0;"><input type="checkbox" id="askUseRag" checked /> Ground answers in Knowledge Vault (Local RAG)</label>
+                <select id="askBackendSelect" style="width:auto;">
+                  <option value="ollama">Ollama (Fast Local)</option>
+                  <option value="airllm">AirLLM (Heavy 70B+ SSD)</option>
+                  <option value="mlx">MLX-LM (Native Metal)</option>
+                </select>
+                <input id="askAirllmPath" type="text" placeholder="AirLLM local model path (optional)" style="width:240px;" />
+              </div>
               <button class="btn-sm btn-ghost" onclick="clearChat()">New Chat</button>
             </div>
             <div id="chatMessages" class="chat-messages">
@@ -283,71 +290,6 @@
           </div>
 
           <div id="necOutput" class="card mt-20 hidden"></div>
-        </section>
-
-        <!-- 7B. MULTI-LLM COUNCIL -->
-        <section id="tab-council" class="tab-panel">
-          <div class="card">
-            <h3>Multi-LLM Council — Serve the Same Tea &amp; Synthesize</h3>
-            <p class="muted">Select local Ollama models and/or configured cloud LLMs (GPT, Gemini, Claude, DeepSeek, Qwen, Perplexity, Grok, Mistral, Kimi, OpenRouter, Groq), or paste responses from your open browser LLM tabs for local Judge synthesis.</p>
-            <div class="mt-12">
-              <label>Council Topic / Prompt</label>
-              <textarea id="councilTopic" rows="3" placeholder="Enter your challenge, architecture question, or NEC case brief..."></textarea>
-            </div>
-            <div class="row-actions">
-              <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
-                <label style="margin:0;"><input type="checkbox" id="councilUseRag" checked /> Ground in Knowledge Vault</label>
-                <label style="margin:0;"><input type="checkbox" id="councilAllowExternal" /> Allow External APIs (when keys set)</label>
-              </div>
-              <button class="btn-primary" onclick="runCouncilDebate()">Run Council Debate</button>
-            </div>
-            <div class="mt-12">
-              <label>Council Members (Select Providers)</label>
-              <div id="councilProvidersGrid" class="form-grid mt-12">Loading providers...</div>
-            </div>
-          </div>
-
-          <div class="grid-2 mt-20">
-            <div class="card">
-              <h3>Browser-Tab Council Synthesizer</h3>
-              <p class="muted">Paste replies from your open browser tabs (ChatGPT, Gemini, Claude, DeepSeek, Qwen, Perplexity, etc.) separated by <code>---</code> or one per box.</p>
-              <textarea id="browserCouncilPaste" rows="6" class="mt-12" placeholder="[ChatGPT]: ...&#10;---&#10;[Claude]: ...&#10;---&#10;[DeepSeek]: ..."></textarea>
-              <div class="row-actions">
-                <button class="btn-primary" onclick="synthesizeBrowserCouncil()">Synthesize Browser Replies Locally</button>
-              </div>
-            </div>
-            <div class="card">
-              <h3>API Keys (Optional — Stored Locally)</h3>
-              <div class="form-grid mt-12">
-                <div>
-                  <label>Provider</label>
-                  <select id="councilKeyProvider">
-                    <option value="openai">OpenAI (GPT)</option>
-                    <option value="gemini">Google Gemini</option>
-                    <option value="claude">Anthropic Claude</option>
-                    <option value="deepseek">DeepSeek</option>
-                    <option value="qwen">Qwen</option>
-                    <option value="perplexity">Perplexity</option>
-                    <option value="grok">xAI Grok</option>
-                    <option value="mistral">Mistral</option>
-                    <option value="kimi">Kimi</option>
-                    <option value="openrouter">OpenRouter</option>
-                    <option value="groq">Groq</option>
-                  </select>
-                </div>
-                <div>
-                  <label>API Key</label>
-                  <input id="councilKeyValue" type="password" placeholder="sk-..." />
-                </div>
-              </div>
-              <div class="row-actions">
-                <button class="btn-ghost" onclick="saveCouncilKey()">Save Key</button>
-                <span id="councilKeyStatus" class="muted"></span>
-              </div>
-            </div>
-          </div>
-
-          <div id="councilOutput" class="card mt-20 hidden"></div>
         </section>
 
         <!-- 7C. TOOLS, SKILLS & REPOS HUB -->
