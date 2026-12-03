@@ -494,9 +494,58 @@ async function loadHubOverview() {
     ).join("") || '<div class="muted">No external repos registered yet.</div>';
     document.getElementById("hubSkillsCount").textContent = data.skills.length;
     document.getElementById("hubSkillsList").innerHTML = data.skills.slice(0, 40).map((s) =>
-      `<div class="file-item"><span><strong>${s.name}</strong></span><span class="muted">${s.description || s.path}</span></div>`
+      `<div class="file-item"><span><strong>${escapeHtml(s.name)}</strong></span><span class="muted">${escapeHtml(s.description || s.path)}</span></div>`
     ).join("");
+    loadMcpServers();
   } catch (e) {}
+}
+
+async function loadMcpServers() {
+  try {
+    const servers = await api("/api/mcp/servers");
+    const el = document.getElementById("hubMcpList");
+    if (!el) return;
+    el.innerHTML = servers.map((s) => `
+      <div class="file-item">
+        <span><strong>${escapeHtml(s.name)}</strong> — <span class="muted">${escapeHtml(s.policy_reason)}</span></span>
+        <span style="display:flex; gap:8px; align-items:center;">
+          <span class="chip">${s.offline_allowed ? "Allowed (Offline)" : "Blocked (Remote)"}</span>
+          ${s.offline_allowed ? `<button class="btn-sm btn-ghost" onclick="document.getElementById('mcpServerInput').value='${escapeHtml(s.name)}'; inspectMcpTools()">Inspect</button>` : ""}
+        </span>
+      </div>`).join("") || '<div class="muted">No local MCP servers found.</div>';
+  } catch (e) {}
+}
+
+async function inspectMcpTools() {
+  const server_name = document.getElementById("mcpServerInput").value.trim();
+  if (!server_name) return;
+  const out = document.getElementById("mcpOutput");
+  out.textContent = `Inspecting local MCP '${server_name}'...`;
+  try {
+    const res = await api("/api/mcp/tools", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ server_name }),
+    });
+    out.textContent = JSON.stringify(res, null, 2);
+  } catch (e) { out.textContent = `Error: ${e.message}`; }
+}
+
+async function runMcpTool() {
+  const server_name = document.getElementById("mcpServerInput").value.trim();
+  const tool_name = document.getElementById("mcpToolInput").value.trim();
+  if (!server_name || !tool_name) return;
+  const out = document.getElementById("mcpOutput");
+  out.textContent = `Calling ${server_name}.${tool_name} offline...`;
+  try {
+    const args = JSON.parse(document.getElementById("mcpArgsInput").value || "{}");
+    const res = await api("/api/mcp/call", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ server_name, tool_name, arguments: args }),
+    });
+    out.textContent = JSON.stringify(res, null, 2);
+  } catch (e) { out.textContent = `Error: ${e.message}`; }
 }
 
 async function registerHubRepo() {

@@ -317,6 +317,22 @@
             </div>
           </div>
           <div class="card mt-20">
+            <h3>Local Offline MCP Servers (~/.gemini/config/mcp_config.json)</h3>
+            <p class="muted">100% Offline Policy: Only local stdio and loopback (127.0.0.1 / localhost) MCP servers are permitted. Remote cloud MCPs are blocked.</p>
+            <div id="hubMcpList" class="mt-12">Loading MCP servers...</div>
+            <div class="form-grid mt-12">
+              <div><label>MCP Server</label><input id="mcpServerInput" type="text" placeholder="e.g. autodesk-fusion-mcp" /></div>
+              <div><label>Tool Name</label><input id="mcpToolInput" type="text" placeholder="e.g. get_viewport" /></div>
+            </div>
+            <label class="mt-12">Arguments (JSON)</label>
+            <textarea id="mcpArgsInput" rows="2">{}</textarea>
+            <div class="row-actions">
+              <button class="btn-ghost" onclick="inspectMcpTools()">List Tools</button>
+              <button class="btn-primary" onclick="runMcpTool()">Call Local MCP Tool</button>
+            </div>
+            <pre id="mcpOutput" class="md-out mt-12 muted"></pre>
+          </div>
+          <div class="card mt-20">
             <h3>Discovered Local Skills (<span id="hubSkillsCount">0</span>)</h3>
             <div id="hubSkillsList" class="mt-12">Loading...</div>
           </div>

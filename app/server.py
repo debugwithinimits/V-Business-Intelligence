@@ -40,6 +40,7 @@ from training.lab import (
     prepare_instruction_dataset,
     run_lora_training,
 )
+from tools_hub.mcp_client import call_mcp_tool, list_local_mcp_servers, list_mcp_tools
 from tools_hub.registry import add_repo, discover_skills, list_installed_tools, list_repos, run_rtk_command
 
 apply_offline_environment()
@@ -599,6 +600,42 @@ def hub_add_repo(req: RepoAddRequest) -> Dict[str, Any]:
 def hub_run_rtk(req: RtkRunRequest) -> Dict[str, Any]:
     try:
         return run_rtk_command(subcommand=req.subcommand, target_dir=req.target_dir)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+# --- 100% Offline Local MCP Access ---
+class McpToolsRequest(BaseModel):
+    server_name: str
+
+
+class McpCallRequest(BaseModel):
+    server_name: str
+    tool_name: str
+    arguments: Dict[str, Any] = {}
+
+
+@app.get("/api/mcp/servers")
+def mcp_list_servers() -> List[Dict[str, Any]]:
+    return list_local_mcp_servers()
+
+
+@app.post("/api/mcp/tools")
+def mcp_list_tools(req: McpToolsRequest) -> Dict[str, Any]:
+    try:
+        return list_mcp_tools(req.server_name)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/mcp/call")
+def mcp_invoke_tool(req: McpCallRequest) -> Dict[str, Any]:
+    try:
+        return call_mcp_tool(req.server_name, req.tool_name, req.arguments)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
