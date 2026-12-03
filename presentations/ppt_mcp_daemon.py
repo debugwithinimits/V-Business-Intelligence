@@ -1,19 +1,20 @@
 """Persistent MCP stdio host running inside .venv_ppt_mcp.
 
 Maintains ONE long-lived ppt-mcp subprocess and ONE connected ClientSession
-for the entire lifetime of the VBI application instance.
+for the entire lifetime of the VBI application instance. Supports both initial
+deck creation and targeted live PowerPoint editing.
 """
 import asyncio
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-# Ensure project root is importable for reusing slide builder helpers
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -24,6 +25,47 @@ from presentations.ppt_mcp_runner import (
     _add_cover_slide,
     call_ppt,
 )
+
+
+async def _finalize_and_verify(s: ClientSession, out_pptx: str, out_pdf: str) -> Dict[str, Any]:
+    layout_qc: Dict[str, Any] = {}
+    typo_qc: Dict[str, Any] = {}
+    try:
+        layout_qc = await call_ppt(s, "ppt_check_layout", {})
+    except Exception as exc:
+        layout_qc = {"error": str(exc)}
+    try:
+        typo_qc = await call_ppt(s, "ppt_check_typography", {"fix": True})
+    except Exception as exc:
+        typo_qc = {"error": str(exc)}
+
+    await call_ppt(s, "ppt_save_presentation_as", {"file_path": out_pptx})
+    await call_ppt(s, "ppt_export_pdf", {"file_path": out_pdf})
+    saved_slides = await call_ppt(s, "ppt_list_slides", {})
+    await call_ppt(s, "ppt_close_presentation", {"save_changes": False, "keep_powerpoint_open": True})
+    await call_ppt(s, "ppt_open_presentation", {"file_path": out_pptx, "with_window": True})
+    reopened_slides = await call_ppt(s, "ppt_list_slides", {})
+
+    return {
+        "ok": True,
+        "layout_qc": layout_qc,
+        "typography_qc": typo_qc,
+        "saved_slides": saved_slides,
+        "reopened_slides": reopened_slides,
+    }
+
+
+async def _clear_slide_shapes(s: ClientSession, slide_index: int) -> None:
+    info = await call_ppt(s, "ppt_list_shapes", {"slide_index": slide_index})
+    shapes = info.get("shapes") or []
+    # Delete by name in reverse order so indices never interfere
+    for sh in reversed(shapes):
+        name = sh.get("name")
+        if name:
+            try:
+                await call_ppt(s, "ppt_delete_shape", {"slide_index": slide_index, "shape_name": name})
+            except Exception:
+                pass
 
 
 async def _handle_build_deck(s: ClientSession, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -55,31 +97,93 @@ async def _handle_build_deck(s: ClientSession, payload: Dict[str, Any]) -> Dict[
     except Exception:
         pass
 
-    layout_qc: Dict[str, Any] = {}
-    typo_qc: Dict[str, Any] = {}
-    try:
-        layout_qc = await call_ppt(s, "ppt_check_layout", {})
-    except Exception as exc:
-        layout_qc = {"error": str(exc)}
-    try:
-        typo_qc = await call_ppt(s, "ppt_check_typography", {"fix": True})
-    except Exception as exc:
-        typo_qc = {"error": str(exc)}
+    return await _finalize_and_verify(s, out_pptx, out_pdf)
 
-    await call_ppt(s, "ppt_save_presentation_as", {"file_path": out_pptx})
-    await call_ppt(s, "ppt_export_pdf", {"file_path": out_pdf})
-    saved_slides = await call_ppt(s, "ppt_list_slides", {})
-    await call_ppt(s, "ppt_close_presentation", {"save_changes": False, "keep_powerpoint_open": True})
-    await call_ppt(s, "ppt_open_presentation", {"file_path": out_pptx, "with_window": True})
-    reopened_slides = await call_ppt(s, "ppt_list_slides", {})
 
-    return {
-        "ok": True,
-        "layout_qc": layout_qc,
-        "typography_qc": typo_qc,
-        "saved_slides": saved_slides,
-        "reopened_slides": reopened_slides,
-    }
+async def _handle_edit_deck(s: ClientSession, payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Perform targeted live edits inside an existing PowerPoint presentation."""
+    pptx_path = payload["pptx_path"]
+    pdf_path = payload["pdf_path"]
+    op = payload["op"]
+    spec = payload["deck_spec"]
+    design = spec.get("design") or {}
+    slides: List[Dict[str, Any]] = spec.get("slides", [])
+
+    await call_ppt(s, "ppt_connect", {"visible": True})
+    try:
+        await call_ppt(s, "ppt_close_presentation", {"presentation_name": Path(pptx_path).name, "save_changes": False, "keep_powerpoint_open": True})
+    except Exception:
+        pass
+    await call_ppt(s, "ppt_open_presentation", {"file_path": pptx_path, "with_window": True})
+    subprocess.run(["open", "-a", "/Applications/Microsoft PowerPoint.app", pptx_path], check=False)
+    try:
+        await call_ppt(s, "ppt_activate_presentation", {"presentation_name": Path(pptx_path).name})
+    except Exception:
+        pass
+
+    if op == "replace_fonts":
+        new_title_font = payload.get("title_font", design.get("title_font", "Helvetica Neue"))
+        new_body_font = payload.get("body_font", design.get("body_font", "Helvetica Neue"))
+        used = await call_ppt(s, "ppt_list_fonts", {})
+        font_list = used.get("fonts") or []
+        for fobj in font_list:
+            old_name = fobj.get("name") if isinstance(fobj, dict) else str(fobj)
+            if old_name and old_name not in (new_title_font, new_body_font):
+                try:
+                    await call_ppt(s, "ppt_replace_font", {"old_font": old_name, "new_font": new_body_font})
+                except Exception:
+                    pass
+        # Also ensure slide 1 title uses title_font if different
+        if new_title_font != new_body_font:
+            shapes = (await call_ppt(s, "ppt_list_shapes", {"slide_index": 1})).get("shapes") or []
+            for sh in shapes:
+                if sh.get("name") and sh.get("text"):
+                    try:
+                        await call_ppt(s, "ppt_format_text", {
+                            "slide_index": 1,
+                            "shape_name_or_index": sh["name"],
+                            "font_name": new_title_font,
+                        })
+                        break
+                    except Exception:
+                        pass
+
+    elif op in ("replace_slides", "change_palette", "apply_style"):
+        target_indices: List[int] = payload.get("slide_indices") or [s_obj["slide_index"] for s_obj in slides]
+        by_idx = {int(s_obj["slide_index"]): s_obj for s_obj in slides}
+        for idx in target_indices:
+            sl = by_idx.get(int(idx))
+            if not sl:
+                continue
+            sl_design = sl.get("design_override") or design
+            await _clear_slide_shapes(s, int(idx))
+            try:
+                await call_ppt(s, "ppt_goto_slide", {"slide_index": int(idx)})
+            except Exception:
+                pass
+            if int(idx) == 1:
+                await _add_cover_slide(s, sl, sl_design, spec.get("title", ""), spec.get("subtitle", ""))
+            else:
+                await _add_content_slide(s, int(idx), sl, sl_design)
+            if sl.get("notes"):
+                await call_ppt(s, "ppt_set_slide_notes", {"slide_index": int(idx), "notes_text": sl["notes"]})
+
+    elif op == "add_slides":
+        new_slides: List[Dict[str, Any]] = payload.get("new_slides") or []
+        for sl in new_slides:
+            idx = int(sl["slide_index"])
+            await call_ppt(s, "ppt_add_slide", {"layout_name": "blank"})
+            sl_design = sl.get("design_override") or design
+            await _add_content_slide(s, idx, sl, sl_design)
+            if sl.get("notes"):
+                await call_ppt(s, "ppt_set_slide_notes", {"slide_index": idx, "notes_text": sl["notes"]})
+
+    elif op == "delete_slides":
+        for idx in sorted(payload.get("slide_indices") or [], reverse=True):
+            if int(idx) > 1:
+                await call_ppt(s, "ppt_delete_slide", {"slide_index": int(idx)})
+
+    return await _finalize_and_verify(s, pptx_path, pdf_path)
 
 
 async def daemon_loop() -> None:
@@ -121,9 +225,19 @@ async def daemon_loop() -> None:
                         res = await _handle_build_deck(s, cmd["payload"])
                         sys.stdout.write(json.dumps(res) + "\n")
                         sys.stdout.flush()
+                    elif action == "edit_deck":
+                        res = await _handle_edit_deck(s, cmd["payload"])
+                        sys.stdout.write(json.dumps(res) + "\n")
+                        sys.stdout.flush()
                     elif action == "open_presentation":
-                        res = await call_ppt(s, "ppt_open_presentation", {"file_path": cmd["file_path"], "with_window": True})
-                        sys.stdout.write(json.dumps({"ok": True, "result": res}) + "\n")
+                        await call_ppt(s, "ppt_connect", {"visible": True})
+                        await call_ppt(s, "ppt_open_presentation", {"file_path": cmd["file_path"], "with_window": True})
+                        try:
+                            await call_ppt(s, "ppt_activate_presentation", {"presentation_name": Path(cmd["file_path"]).name})
+                        except Exception:
+                            pass
+                        listed = await call_ppt(s, "ppt_list_slides", {})
+                        sys.stdout.write(json.dumps({"ok": True, "reopened_slides": listed}) + "\n")
                         sys.stdout.flush()
                     else:
                         sys.stdout.write(json.dumps({"ok": False, "error": f"Unknown action: {action}"}) + "\n")

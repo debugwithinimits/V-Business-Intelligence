@@ -44,6 +44,9 @@ from presentations.coach import generate_coaching_package
 from presentations.ingestion import LicenseRejectionError, ingest_template_asset, list_ingested_assets
 from presentations.matcher import recommend_theme
 from presentations.ai_creator import create_presentation_from_prompt, retry_presentation_from_saved_spec
+from presentations.color_intelligence import list_palette_presets
+from presentations.editor import apply_conversational_edit
+from presentations.memory import list_design_presets, save_design_preset
 from presentations.ppt_mcp_client import (
     PowerPointMCPError,
     generate_pitch_desk,
@@ -51,6 +54,8 @@ from presentations.ppt_mcp_client import (
     ppt_mcp_manager,
     probe_ppt_mcp_status,
 )
+from presentations.style_intelligence import list_visual_styles
+from presentations.typography import list_typography_presets
 from presentations.quality_checker import audit_presentation
 from presentations.slide_engine import (
     export_full_presentation_bundle,
@@ -689,6 +694,53 @@ class AIRetryPresentationRequest(BaseModel):
 
 class OpenPowerPointRequest(BaseModel):
     filepath: str
+
+
+class ConversationalEditRequest(BaseModel):
+    spec_path: str
+    instruction: str = ""
+    palette_desc: Optional[str] = None
+    typography_desc: Optional[str] = None
+    style_desc: Optional[str] = None
+
+
+class SavePresetRequest(BaseModel):
+    name: str
+    design: Dict[str, Any]
+
+
+@app.post("/api/presentations/edit")
+def api_presentations_edit(req: ConversationalEditRequest) -> Any:
+    try:
+        return apply_conversational_edit(
+            spec_path=req.spec_path,
+            instruction=req.instruction,
+            palette_desc=req.palette_desc,
+            typography_desc=req.typography_desc,
+            style_desc=req.style_desc,
+        )
+    except PowerPointMCPError as exc:
+        return JSONResponse(status_code=503, content={"detail": str(exc), "spec_path": req.spec_path})
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/presentations/design-options")
+def api_presentations_design_options() -> Dict[str, Any]:
+    return {
+        "palettes": list_palette_presets(),
+        "typography": list_typography_presets(),
+        "styles": list_visual_styles(),
+        "saved_presets": list_design_presets(),
+    }
+
+
+@app.post("/api/presentations/presets")
+def api_presentations_save_preset(req: SavePresetRequest) -> Dict[str, Any]:
+    try:
+        return save_design_preset(req.name, req.design)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/api/presentations/create")

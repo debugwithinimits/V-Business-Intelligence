@@ -39,3 +39,38 @@ def test_ui_replaced_pitch_desk_with_ai_presentation_creator() -> None:
     assert 'id="pitchGenMode"' not in html
     assert 'id="universeThemeSelect"' not in html
     assert 'id="slideEditLayout"' not in html
+
+
+def test_color_typography_style_and_memory(tmp_path) -> None:
+    from presentations.color_intelligence import resolve_palette_from_description, contrast_ratio
+    from presentations.typography import recommend_typography, discover_installed_fonts
+    from presentations.style_intelligence import resolve_visual_style
+    from presentations.version_history import snapshot_version, undo_version, redo_version
+
+    pal = resolve_palette_from_description("dark navy with gold accents")
+    assert pal["is_dark"] is True
+    assert contrast_ratio(pal["text_hex"], pal["bg_hex"]) >= 4.5
+
+    fonts = discover_installed_fonts()
+    assert len(fonts) >= 5
+    typo = recommend_typography("modern minimal")
+    assert typo["title_font"]
+
+    style = resolve_visual_style("Swiss minimalism")
+    assert style["style_id"] == "swiss_minimal"
+
+    # Version snapshot / undo / redo
+    pptx = tmp_path / "deck.pptx"
+    pptx.write_bytes(b"v1")
+    spec1 = {"title": "V1", "slides": [{"slide_index": 1, "title": "A"}]}
+    snapshot_version(tmp_path, spec1, pptx, note="v1")
+    pptx.write_bytes(b"v2")
+    spec2 = {"title": "V2", "slides": [{"slide_index": 1, "title": "B"}]}
+    snapshot_version(tmp_path, spec2, pptx, note="v2")
+
+    u = undo_version(tmp_path, pptx)
+    assert u["spec"]["title"] == "V1"
+    assert pptx.read_bytes() == b"v1"
+    r = redo_version(tmp_path, pptx)
+    assert r["spec"]["title"] == "V2"
+    assert pptx.read_bytes() == b"v2"

@@ -18,6 +18,7 @@ from presentations.ppt_mcp_client import (
 )
 from presentations.skills import PRESENTATION_SKILLS, get_skill
 from presentations.template_universe import THEME_BY_ID
+from presentations.version_history import list_versions, snapshot_version
 from retrieval.engine import retrieval_engine
 
 
@@ -552,6 +553,9 @@ def create_presentation_from_prompt(
         raise err from exc
 
     emit("Finalizing verified outputs...", 100)
+    pptx_out = Path(render_res["filepath"])
+    pdf_out = Path(render_res["pdf_filepath"]) if render_res.get("pdf_filepath") else None
+    snapshot_version(run_dir, deck_spec, pptx_out, pdf_out, note="Original generated presentation")
     db.register_generated_file(
         file_id=str(uuid.uuid4()),
         title=f"{brief['title']} (Report)",
@@ -574,6 +578,7 @@ def create_presentation_from_prompt(
         "spec_path": str(spec_path),
         "report_path": str(report_path),
         "report_download_url": _make_download_url(report_path),
+        "versions": list_versions(run_dir),
         "models_used": {"primary": model_used},
     }
 

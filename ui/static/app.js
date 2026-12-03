@@ -335,14 +335,24 @@ function usePresentationExample(text) {
   }
 }
 
+let _activePresentationSpecPath = null;
+let _activePresentationDesign = null;
+
 function _renderPresentationSuccess(res) {
   const out = document.getElementById("pitchOutput");
+  _activePresentationSpecPath = res.spec_path || _activePresentationSpecPath;
+  _activePresentationDesign = res.design || _activePresentationDesign;
   const pptxUrl = res.download_url || `/api/outputs/download?path=${encodeURIComponent(res.filepath)}`;
   const pdfUrl = res.pdf_download_url || (res.pdf_filepath ? `/api/outputs/download?path=${encodeURIComponent(res.pdf_filepath)}` : null);
   const reportUrl = res.report_download_url || (res.report_path ? `/api/outputs/download?path=${encodeURIComponent(res.report_path)}` : null);
   const design = res.design || {};
   const brief = res.brief || {};
   const qc = res.quality_control || {};
+  const versions = res.versions || { current_index: 0, versions: [] };
+  const curVerNum = versions.versions && versions.versions[versions.current_index] ? versions.versions[versions.current_index].version : (res.version || 1);
+  const canUndo = versions.current_index > 0;
+  const canRedo = versions.versions && versions.current_index >= 0 && versions.current_index < versions.versions.length - 1;
+
   const slidesHtml = (res.slides || []).map((s) => `
     <div class="file-item" style="align-items:flex-start;">
       <div>
@@ -357,26 +367,148 @@ function _renderPresentationSuccess(res) {
   out.innerHTML = `
     <div class="row-actions" style="margin-top:0;">
       <div>
-        <h3>${res.title || "Presentation Ready"}</h3>
-        <p class="muted">${brief.category_label || "Presentation"} • Audience: ${brief.audience || "General"} • ${res.slide_count} Slides • Engine: <code>${res.engine}</code></p>
+        <h3>${res.title || "Presentation Ready"} <span class="chip" style="font-size:11px; vertical-align:middle;">v${String(curVerNum).padStart(3, "0")}</span></h3>
+        <p class="muted">${(brief && brief.category_label) || "Presentation"} • Audience: ${(brief && brief.audience) || "General"} • ${res.slide_count} Slides • Palette: <code>${design.bg_hex || ""} / ${design.primary_hex || ""}</code> • Font: <code>${design.title_font || ""}</code></p>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-ghost btn-sm" ${canUndo ? "" : "disabled"} onclick="applyConversationalEdit('undo')">Undo</button>
+        <button class="btn-ghost btn-sm" ${canRedo ? "" : "disabled"} onclick="applyConversationalEdit('redo')">Redo</button>
         <button class="btn-primary btn-sm" onclick="openPresentationInPowerPoint('${String(res.filepath).replace(/'/g, "\\'")}')">Open in PowerPoint</button>
         <a class="btn-ghost btn-sm" style="text-decoration:none; display:inline-flex; align-items:center;" href="${pptxUrl}">Download PPTX</a>
         ${pdfUrl ? `<a class="btn-ghost btn-sm" style="text-decoration:none; display:inline-flex; align-items:center;" href="${pdfUrl}">Download PDF</a>` : ""}
         ${reportUrl ? `<a class="btn-ghost btn-sm" style="text-decoration:none; display:inline-flex; align-items:center;" href="${reportUrl}">Report</a>` : ""}
       </div>
     </div>
-    <div class="mt-12" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
-      <span class="chip">Design: ${design.theme_name || "Custom"} (${design.visual_system || ""})</span>
-      <span class="chip">Charts: ${qc.charts_count || 0} | Tables: ${qc.tables_count || 0}</span>
-      <span class="chip">Auto-Repairs: ${qc.repairs_count || 0}</span>
-      <span class="chip">Model: ${(res.models_used && res.models_used.primary) || "qwen3:8b"}</span>
+
+    <!-- Conversational PowerPoint Editor -->
+    <div class="mt-12" style="padding:14px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border);">
+      <label for="presEditInput">Conversational PowerPoint Editor (edit live in PowerPoint)</label>
+      <div style="display:flex; gap:8px; margin-top:6px;">
+        <input id="presEditInput" type="text" placeholder="e.g., Make the entire presentation dark navy with gold accents, or redesign slide 4 as a timeline..." style="flex:1;" />
+        <button id="presEditBtn" class="btn-primary btn-sm" onclick="applyConversationalEdit()">Apply Edit</button>
+      </div>
+      <details class="mt-12">
+        <summary class="muted" style="cursor:pointer; font-size:12px;">Optional Compact Design Controls (Palette, Typography, Visual Style &amp; Preset)</summary>
+        <div class="form-grid mt-12">
+          <div>
+            <label>Palette</label>
+            <select id="compactPaletteSel">
+              <option value="">Choose palette...</option>
+              <option value="corporate">Corporate Navy</option>
+              <option value="luxury black gold">Luxury Black &amp; Gold</option>
+              <option value="minimal">Apple Minimal Light</option>
+              <option value="dark">Obsidian Emerald</option>
+              <option value="futuristic">Cyber Indigo</option>
+              <option value="editorial">Swiss Editorial</option>
+              <option value="academic">Oxford Slate</option>
+            </select>
+          </div>
+          <div>
+            <label>Typography</label>
+            <select id="compactFontSel">
+              <option value="">Choose typography...</option>
+              <option value="modern minimal">Modern Minimal (Helvetica Neue)</option>
+              <option value="executive editorial">Executive Editorial (Georgia)</option>
+              <option value="luxury serif">Luxury Serif (Baskerville)</option>
+              <option value="futuristic tech">Futuristic Tech (Avenir Next / Menlo)</option>
+              <option value="academic classic">Academic Classic (Palatino / Calibri)</option>
+            </select>
+          </div>
+          <div>
+            <label>Visual Style</label>
+            <select id="compactStyleSel">
+              <option value="">Choose style...</option>
+              <option value="apple_minimal">Apple-Inspired Minimalism</option>
+              <option value="mckinsey_consulting">McKinsey Consulting</option>
+              <option value="luxury_gold">Luxury Black &amp; Gold</option>
+              <option value="futuristic_tech">Futuristic Technology</option>
+              <option value="swiss_minimal">Swiss Minimalism</option>
+              <option value="editorial_magazine">Editorial Magazine</option>
+              <option value="academic_scientific">Academic &amp; Scientific</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="btn-ghost btn-sm" onclick="applyCompactDesignOptions()">Apply Selected Design</button>
+          <button class="btn-ghost btn-sm" onclick="saveCurrentDesignPreset()">Save Current Style as Preset</button>
+        </div>
+      </details>
     </div>
-    <p class="muted mt-12">Saved Folder: <code>${res.run_dir || res.filepath}</code></p>
-    <h4 class="mt-12">Generated Slide Deck Outline</h4>
+
+    <div class="mt-12" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+      <span class="chip">Style: ${design.style_name || design.theme_name || "Custom"}</span>
+      <span class="chip">Charts: ${qc.charts_count || 0} | Tables: ${qc.tables_count || 0}</span>
+      <span class="chip">Saved Folder: ${res.run_dir || res.filepath}</span>
+    </div>
+    <h4 class="mt-12">Slide Deck Outline</h4>
     <div class="file-list mt-12">${slidesHtml}</div>
   `;
+}
+
+async function applyConversationalEdit(forcedInstruction = null) {
+  if (!_activePresentationSpecPath) return;
+  const inputEl = document.getElementById("presEditInput");
+  const instruction = forcedInstruction || (inputEl ? inputEl.value.trim() : "");
+  if (!instruction) return;
+
+  const progChip = document.getElementById("pptGenProgress");
+  const editBtn = document.getElementById("presEditBtn");
+  if (editBtn) editBtn.disabled = true;
+  if (progChip) progChip.textContent = "Editing in PowerPoint...";
+
+  try {
+    const res = await api("/api/presentations/edit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ spec_path: _activePresentationSpecPath, instruction }),
+    });
+    if (progChip) progChip.textContent = `Updated (${res.action})`;
+    _renderPresentationSuccess(res);
+    loadRecentFiles();
+  } catch (e) {
+    if (progChip) progChip.textContent = "Edit Failed";
+    alert(`PowerPoint edit failed: ${e.message}`);
+  } finally {
+    if (editBtn) editBtn.disabled = false;
+  }
+}
+
+async function applyCompactDesignOptions() {
+  if (!_activePresentationSpecPath) return;
+  const palette_desc = document.getElementById("compactPaletteSel")?.value || null;
+  const typography_desc = document.getElementById("compactFontSel")?.value || null;
+  const style_desc = document.getElementById("compactStyleSel")?.value || null;
+  if (!palette_desc && !typography_desc && !style_desc) return;
+  const progChip = document.getElementById("pptGenProgress");
+  if (progChip) progChip.textContent = "Applying design in PowerPoint...";
+  try {
+    const res = await api("/api/presentations/edit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ spec_path: _activePresentationSpecPath, palette_desc, typography_desc, style_desc }),
+    });
+    if (progChip) progChip.textContent = "Design Applied";
+    _renderPresentationSuccess(res);
+  } catch (e) {
+    if (progChip) progChip.textContent = "Design Failed";
+    alert(`Design update failed: ${e.message}`);
+  }
+}
+
+async function saveCurrentDesignPreset() {
+  if (!_activePresentationDesign) return;
+  const name = prompt("Name this design preset:");
+  if (!name) return;
+  try {
+    await api("/api/presentations/presets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, design: _activePresentationDesign }),
+    });
+    alert(`Saved design preset "${name}" locally.`);
+  } catch (e) {
+    alert(`Failed to save preset: ${e.message}`);
+  }
 }
 
 async function generateAIPresentation() {
