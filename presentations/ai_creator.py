@@ -19,6 +19,7 @@ from presentations.ppt_mcp_client import (
 )
 from presentations.skills import PRESENTATION_SKILLS, get_skill
 from presentations.style_intelligence import resolve_visual_style
+from presentations.template_library import get_template
 from presentations.template_universe import THEME_BY_ID
 from presentations.version_history import list_versions, snapshot_version
 from retrieval.engine import retrieval_engine
@@ -142,8 +143,33 @@ def gather_knowledge_vault(prompt: str, brief: Dict[str, Any], top_k: int = 5) -
     return cleaned
 
 
-def select_design_identity(brief: Dict[str, Any]) -> Dict[str, Any]:
-    """Stage 3: Choose a distinct, non-repetitive visual identity tailored to subject & audience."""
+def select_design_identity(brief: Dict[str, Any], template_id: Optional[str] = None) -> Dict[str, Any]:
+    """Stage 3: Choose a distinct, non-repetitive visual identity or use selected template's OOXML design."""
+    if template_id:
+        tpl = get_template(template_id)
+        if tpl and tpl.get("design"):
+            d = dict(tpl["design"])
+            return {
+                "theme_id": tpl["id"],
+                "theme_name": tpl["name"],
+                "style_id": "template_adapted",
+                "style_name": tpl["name"],
+                "template_id": tpl["id"],
+                "template_filepath": tpl.get("filepath"),
+                "visual_system": tpl.get("design_style", "Selected Template"),
+                "bg_hex": d.get("bg_hex", "#FFFFFF"),
+                "surface_hex": d.get("surface_hex", "#F1F5F9"),
+                "primary_hex": d.get("primary_hex", "#0F3D6E"),
+                "accent_hex": d.get("accent_hex", "#0284C7"),
+                "text_hex": d.get("text_hex", "#0F172A"),
+                "muted_hex": d.get("muted_hex", "#475569"),
+                "title_font": d.get("title_font", "Helvetica Neue"),
+                "body_font": d.get("body_font", "Helvetica Neue"),
+                "cover_style": "left_bar",
+                "header_style": "underline",
+                "is_dark": bool(d.get("is_dark", False)),
+                "chart_palette": d.get("chart_palette", ["#0F3D6E", "#0284C7"]),
+            }
     cat = brief.get("category", "business_strategy")
     skill = get_skill(cat)
     candidates = skill.preferred_theme_ids or ["obsidian_emerald", "swiss_alabaster", "mckinsey_navy"]
@@ -525,6 +551,7 @@ def create_presentation_from_prompt(
     prompt: str,
     render_engine: str = "powerpoint_mcp",
     use_vault: bool = True,
+    template_id: Optional[str] = None,
     progress_cb: Optional[Callable[[str, int], None]] = None,
 ) -> Dict[str, Any]:
     """Full end-to-end offline AI Presentation Creator workflow."""
@@ -543,7 +570,7 @@ def create_presentation_from_prompt(
     vault_hits = gather_knowledge_vault(clean_prompt, brief) if use_vault else []
 
     emit("Selecting tailored visual identity & typography...", 32)
-    design = select_design_identity(brief)
+    design = select_design_identity(brief, template_id=template_id)
 
     emit("Planning narrative outline & visual storytelling...", 42)
     outline = plan_outline(clean_prompt, brief, vault_hits)

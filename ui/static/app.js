@@ -511,6 +511,88 @@ async function saveCurrentDesignPreset() {
   }
 }
 
+let _selectedTemplateId = null;
+
+function switchPresSubView(view) {
+  const createEl = document.getElementById("presCreateView");
+  const tplEl = document.getElementById("presTemplatesView");
+  const navCreate = document.getElementById("presNavCreate");
+  const navTpl = document.getElementById("presNavTemplates");
+  if (!createEl || !tplEl) return;
+  const isTpl = view === "templates";
+  createEl.classList.toggle("hidden", isTpl);
+  tplEl.classList.toggle("hidden", !isTpl);
+  if (navCreate) { navCreate.classList.toggle("btn-primary", !isTpl); navCreate.classList.toggle("btn-ghost", isTpl); }
+  if (navTpl) { navTpl.classList.toggle("btn-primary", isTpl); navTpl.classList.toggle("btn-ghost", !isTpl); }
+  if (isTpl) loadTemplateLibrary();
+}
+
+async function loadTemplateLibrary() {
+  const catSel = document.getElementById("tplCategorySel");
+  const q = document.getElementById("tplSearchInput")?.value || "";
+  const sort_by = document.getElementById("tplSortSel")?.value || "name";
+  const offline_only = Boolean(document.getElementById("tplOfflineOnly")?.checked);
+  const category = catSel?.value || "All Templates";
+  const params = new URLSearchParams({ category, q, sort_by, offline_only: String(offline_only) });
+  try {
+    const res = await api(`/api/presentations/templates?${params.toString()}`);
+    if (catSel && catSel.options.length === 0) {
+      catSel.innerHTML = (res.categories || []).map((c) => `<option value="${c}">${c}</option>`).join("");
+    }
+    const grid = document.getElementById("tplGalleryGrid");
+    if (!grid) return;
+    if (!res.templates.length) {
+      grid.innerHTML = `<p class="muted">No templates matched this filter.</p>`;
+      return;
+    }
+    grid.innerHTML = res.templates.map((t) => `
+      <div class="card" style="padding:12px; display:flex; flex-direction:column; gap:8px; border:1px solid ${_selectedTemplateId === t.id ? "var(--accent, #10b981)" : "var(--border)"};">
+        <img src="${t.thumbnail_url}" alt="${t.name}" style="width:100%; height:140px; object-fit:cover; border-radius:6px; background:#111;" />
+        <div>
+          <strong style="font-size:14px;">${t.name}</strong>
+          <div class="muted" style="font-size:12px;">${t.category} • ${t.design_style}</div>
+          <div class="muted" style="font-size:11px; margin-top:2px;">${t.source} • ${t.layouts_count} layouts • ${t.offline_available ? "Offline Ready" : "Online"}</div>
+        </div>
+        <button type="button" class="btn-sm btn-primary" onclick="selectPresentationTemplate('${t.id}', '${String(t.name).replace(/'/g, "\\'")}')">Select Template</button>
+      </div>
+    `).join("");
+  } catch (e) {
+    console.error("Template library error:", e);
+  }
+}
+
+function selectPresentationTemplate(id, name) {
+  _selectedTemplateId = id;
+  const lbl = document.getElementById("selectedTemplateLabel");
+  const clr = document.getElementById("clearTemplateBtn");
+  if (lbl) lbl.textContent = `Template: ${name}`;
+  if (clr) clr.classList.remove("hidden");
+  switchPresSubView("create");
+}
+
+function clearSelectedTemplate() {
+  _selectedTemplateId = null;
+  const lbl = document.getElementById("selectedTemplateLabel");
+  const clr = document.getElementById("clearTemplateBtn");
+  if (lbl) lbl.textContent = "Design: Auto AI Selection";
+  if (clr) clr.classList.add("hidden");
+}
+
+async function uploadUserTemplate() {
+  const input = document.getElementById("tplUploadFile");
+  const f = input?.files?.[0];
+  if (!f) { alert("Choose a .pptx or .potx file first."); return; }
+  const fd = new FormData();
+  fd.append("file", f);
+  try {
+    const res = await api("/api/presentations/templates/upload", { method: "POST", body: fd });
+    alert(`Imported template "${res.name}" (${res.layouts_count || 0} layouts).`);
+    loadTemplateLibrary();
+  } catch (e) {
+    alert(`Upload failed: ${e.message}`);
+  }
+}
+
 async function generateAIPresentation() {
   const promptEl = document.getElementById("presPrompt");
   const prompt = (promptEl ? promptEl.value : "").trim();
@@ -546,7 +628,7 @@ async function generateAIPresentation() {
     const resp = await fetch("/api/presentations/create", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, render_engine: "powerpoint_mcp", use_vault: true }),
+      body: JSON.stringify({ prompt, render_engine: "powerpoint_mcp", use_vault: true, template_id: _selectedTemplateId }),
     });
     const data = await resp.json();
     clearInterval(ticker);

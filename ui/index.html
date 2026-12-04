@@ -142,13 +142,13 @@
           <div id="startupOutput" class="card mt-20 hidden"></div>
         </section>
 
-        <!-- 5. AI PRESENTATION CREATOR (REPLACES OLD PITCH DESK) -->
+        <!-- 5. AI PRESENTATION CREATOR (TWO INTERNAL VIEWS: CREATE + TEMPLATE LIBRARY) -->
         <section id="tab-pitch" class="tab-panel">
           <div class="card">
             <div class="row-actions" style="margin-top:0;">
-              <div>
-                <h3>AI Presentation Creator</h3>
-                <p class="muted">Describe any presentation in natural language. Local Ollama plans, designs, validates, and builds it in Microsoft PowerPoint — 100% offline.</p>
+              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <button id="presNavCreate" class="btn-primary btn-sm" onclick="switchPresSubView('create')">Create Presentation</button>
+                <button id="presNavTemplates" class="btn-ghost btn-sm" onclick="switchPresSubView('templates')">Template Library</button>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                 <span class="chip" id="presOllamaStatus">Ollama: Checking...</span>
@@ -161,30 +161,85 @@
             </div>
             <div id="presPermissionNotice" class="hidden mt-12" style="padding:10px 12px; border-radius:8px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); font-size:13px;"></div>
 
-            <div class="mt-12">
-              <label for="presPrompt">What presentation do you want to create?</label>
-              <textarea id="presPrompt" rows="5" placeholder="e.g., Create a 15-slide investor pitch deck for an AI startup, or prepare a detailed financial analysis presentation with charts and projections..."></textarea>
-            </div>
-
-            <div class="mt-12" style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Create a 15-slide investor pitch deck for an AI startup.')">Investor Pitch (AI Startup)</button>
-              <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Make a professional presentation explaining quantum computing to engineering students.')">Quantum Computing (Academic)</button>
-              <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Create a business strategy presentation for a sustainable e-waste startup.')">E-Waste Strategy</button>
-              <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Prepare a detailed financial analysis presentation with charts and projections.')">Financial Analysis &amp; Charts</button>
-              <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Create a visually impressive presentation about India\'s semiconductor industry.')">India Semiconductor Industry</button>
-              <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Turn my Knowledge Vault material into a complete academic presentation.')">Knowledge Vault Deck</button>
-            </div>
-
-            <div class="row-actions mt-12" style="border-top:1px solid var(--border); padding-top:14px;">
-              <button id="presGenerateBtn" class="btn-primary" onclick="generateAIPresentation()">Generate Presentation</button>
-              <span class="muted" id="presEngineHint">Local Ollama (`qwen3:8b`) + Knowledge Vault + Microsoft PowerPoint MCP</span>
-            </div>
-
-            <div id="presProgressBox" class="mt-12 hidden" style="padding:12px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border);">
-              <div id="presProgressStep" style="font-size:13px; font-weight:600;">Initializing local AI pipeline...</div>
-              <div style="margin-top:8px; height:6px; background:rgba(255,255,255,0.08); border-radius:4px; overflow:hidden;">
-                <div id="presProgressBar" style="height:100%; width:10%; background:var(--accent, #10b981); transition:width 0.35s ease;"></div>
+            <!-- VIEW A: CREATE PRESENTATION -->
+            <div id="presCreateView">
+              <div class="mt-12" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <h3>AI Presentation Creator</h3>
+                  <p class="muted">Describe any presentation in natural language. Local Ollama plans, designs, validates, and builds it in Microsoft PowerPoint — 100% offline.</p>
+                </div>
+                <div id="selectedTemplatePill" class="chip" style="display:inline-flex; gap:8px; align-items:center;">
+                  <span id="selectedTemplateLabel">Design: Auto AI Selection</span>
+                  <button type="button" class="btn-sm btn-ghost" style="padding:2px 8px;" onclick="switchPresSubView('templates')">Browse</button>
+                  <button id="clearTemplateBtn" type="button" class="btn-sm btn-ghost hidden" style="padding:2px 8px;" onclick="clearSelectedTemplate()">Clear</button>
+                </div>
               </div>
+
+              <div class="mt-12">
+                <label for="presPrompt">What presentation do you want to create?</label>
+                <textarea id="presPrompt" rows="5" placeholder="e.g., Create a premium 12-slide investor pitch for an AI-powered robotics startup..."></textarea>
+              </div>
+
+              <div class="mt-12" style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Create a 15-slide investor pitch deck for an AI startup.')">Investor Pitch (AI Startup)</button>
+                <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Make a professional presentation explaining quantum computing to engineering students.')">Quantum Computing (Academic)</button>
+                <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Create a business strategy presentation for a sustainable e-waste startup.')">E-Waste Strategy</button>
+                <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Prepare a detailed financial analysis presentation with charts and projections.')">Financial Analysis &amp; Charts</button>
+                <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Create a visually impressive presentation about India\'s semiconductor industry.')">India Semiconductor Industry</button>
+                <button type="button" class="btn-sm btn-ghost" onclick="usePresentationExample('Turn my Knowledge Vault material into a complete academic presentation.')">Knowledge Vault Deck</button>
+              </div>
+
+              <div class="row-actions mt-12" style="border-top:1px solid var(--border); padding-top:14px;">
+                <button id="presGenerateBtn" class="btn-primary" onclick="generateAIPresentation()">Generate Presentation</button>
+                <span class="muted" id="presEngineHint">Local Ollama (`qwen3:8b`) + Knowledge Vault + Microsoft PowerPoint MCP</span>
+              </div>
+
+              <div id="presProgressBox" class="mt-12 hidden" style="padding:12px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border);">
+                <div id="presProgressStep" style="font-size:13px; font-weight:600;">Initializing local AI pipeline...</div>
+                <div style="margin-top:8px; height:6px; background:rgba(255,255,255,0.08); border-radius:4px; overflow:hidden;">
+                  <div id="presProgressBar" style="height:100%; width:10%; background:var(--accent, #10b981); transition:width 0.35s ease;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- VIEW B: TEMPLATE LIBRARY -->
+            <div id="presTemplatesView" class="hidden mt-12">
+              <div class="row-actions" style="margin-top:0;">
+                <div>
+                  <h3>Template Library</h3>
+                  <p class="muted">Official Microsoft templates, installed Office themes, and your custom PPTX/POTX uploads — cached locally for offline use.</p>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <input type="file" id="tplUploadFile" accept=".pptx,.potx" style="width:190px; font-size:12px;" />
+                  <button type="button" class="btn-sm btn-ghost" onclick="uploadUserTemplate()">Upload PPTX/POTX</button>
+                </div>
+              </div>
+
+              <div class="form-grid mt-12">
+                <div>
+                  <label for="tplSearchInput">Search Templates</label>
+                  <input id="tplSearchInput" type="text" placeholder="Search Microsoft, Finance, Dark, Consulting..." oninput="loadTemplateLibrary()" />
+                </div>
+                <div>
+                  <label for="tplCategorySel">Category (18 Categories)</label>
+                  <select id="tplCategorySel" onchange="loadTemplateLibrary()"></select>
+                </div>
+                <div>
+                  <label for="tplSortSel">Sort &amp; Filter</label>
+                  <div style="display:flex; gap:8px;">
+                    <select id="tplSortSel" onchange="loadTemplateLibrary()">
+                      <option value="name">Sort: Name</option>
+                      <option value="layouts">Sort: Most Layouts</option>
+                      <option value="recent">Sort: Most Recent</option>
+                    </select>
+                    <label style="display:inline-flex; align-items:center; gap:4px; margin:0; white-space:nowrap; font-size:12px;">
+                      <input id="tplOfflineOnly" type="checkbox" onchange="loadTemplateLibrary()" /> Offline Only
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div id="tplGalleryGrid" class="mt-12" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:14px;"></div>
             </div>
           </div>
 

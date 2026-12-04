@@ -74,3 +74,27 @@ def test_color_typography_style_and_memory(tmp_path) -> None:
     r = redo_version(tmp_path, pptx)
     assert r["spec"]["title"] == "V2"
     assert pptx.read_bytes() == b"v2"
+
+
+def test_template_library_internal_views_and_catalog() -> None:
+    from presentations.template_library import TEMPLATE_CATEGORIES, list_templates
+    from presentations.ai_creator import select_design_identity
+
+    assert len(TEMPLATE_CATEGORIES) == 18
+    items = list_templates()
+    assert len(items) >= 15
+    assert all(it["offline_available"] for it in items)
+
+    # Selecting a template applies its OOXML palette/typography
+    d = select_design_identity({"title": "Q1 Finance", "category": "financial_analysis", "audience": "CFO"}, template_id="ms_finance_1")
+    assert d["template_id"] == "ms_finance_1"
+
+    client = TestClient(app)
+    html = client.get("/").text
+    assert 'id="presCreateView"' in html
+    assert 'id="presTemplatesView"' in html
+    assert 'id="tplGalleryGrid"' in html
+
+    r = client.get("/api/presentations/templates")
+    assert r.status_code == 200
+    assert len(r.json()["templates"]) >= 15

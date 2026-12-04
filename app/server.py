@@ -55,6 +55,12 @@ from presentations.ppt_mcp_client import (
     probe_ppt_mcp_status,
 )
 from presentations.style_intelligence import list_visual_styles
+from presentations.template_library import (
+    TEMPLATE_CATEGORIES,
+    get_template,
+    import_user_template,
+    list_templates,
+)
 from presentations.typography import list_typography_presets
 from presentations.quality_checker import audit_presentation
 from presentations.slide_engine import (
@@ -685,6 +691,7 @@ class AICreatePresentationRequest(BaseModel):
     prompt: str
     render_engine: str = "powerpoint_mcp"
     use_vault: bool = True
+    template_id: Optional[str] = None
 
 
 class AIRetryPresentationRequest(BaseModel):
@@ -707,6 +714,36 @@ class ConversationalEditRequest(BaseModel):
 class SavePresetRequest(BaseModel):
     name: str
     design: Dict[str, Any]
+
+
+@app.get("/api/presentations/templates")
+def api_presentations_templates(
+    category: str = "All Templates",
+    q: str = "",
+    sort_by: str = "name",
+    offline_only: bool = False,
+) -> Dict[str, Any]:
+    return {
+        "categories": TEMPLATE_CATEGORIES,
+        "templates": list_templates(category=category, q=q, sort_by=sort_by, offline_only=offline_only),
+    }
+
+
+@app.get("/api/presentations/template-thumb/{template_id}")
+def api_presentations_template_thumb(template_id: str) -> FileResponse:
+    tpl = get_template(template_id)
+    if not tpl or not tpl.get("thumbnail_path") or not Path(tpl["thumbnail_path"]).is_file():
+        raise HTTPException(status_code=404, detail="Template thumbnail not found")
+    return FileResponse(tpl["thumbnail_path"], media_type="image/png")
+
+
+@app.post("/api/presentations/templates/upload")
+async def api_presentations_upload_template(file: UploadFile = File(...)) -> Dict[str, Any]:
+    try:
+        raw = await file.read()
+        return import_user_template(file.filename or "template.pptx", raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/api/presentations/edit")
@@ -750,6 +787,7 @@ def api_presentations_create(req: AICreatePresentationRequest) -> Any:
             prompt=req.prompt,
             render_engine=req.render_engine,
             use_vault=req.use_vault,
+            template_id=req.template_id,
         )
     except PowerPointMCPError as exc:
         return JSONResponse(
