@@ -114,36 +114,25 @@ else
   rm -f "$TMP_REQ"
 fi
 
-# 4. Data Preservation & User Data Directory Setup
-mkdir -p "$DATA_DIR/database" "$DATA_DIR/outputs" "$DATA_DIR/backups" "$DATA_DIR/logs" "$DATA_DIR/datasets"
-if [[ -d "$REPO_DIR/knowledge_library" ]] && [[ ! -d "$DATA_DIR/knowledge_library" ]]; then
-  cp -R "$REPO_DIR/knowledge_library" "$DATA_DIR/knowledge_library"
-fi
+# 4. Safe, Idempotent User-Data Migration & Backup
+VBI_REPO_DIR="$REPO_DIR" VBI_DATA_DIR="$DATA_DIR" PYTHONPATH="$REPO_DIR${PYTHONPATH:+:$PYTHONPATH}" \
+  "$VENV_PY" -m tui.cli migrate
 
-TS="$(date -u +%Y%m%d_%H%M%S)"
-for db_file in vbi.db nec_command_center.db; do
-  if [[ -f "$DATA_DIR/database/$db_file" ]]; then
-    mkdir -p "$DATA_DIR/backups/pre_install_$TS"
-    cp "$DATA_DIR/database/$db_file" "$DATA_DIR/backups/pre_install_$TS/$db_file"
-  elif [[ -f "$REPO_DIR/database/$db_file" ]]; then
-    cp "$REPO_DIR/database/$db_file" "$DATA_DIR/database/$db_file"
-  fi
-done
-
-# 5. Ollama Detection & Optional Install
+# 5. Ollama Detection, Bounded Cold-Start Readiness & Optional Model Pull
 if command -v ollama >/dev/null 2>&1; then
   echo "Ollama detected: $(command -v ollama)"
   if ! curl -sf http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+    echo "Starting local Ollama daemon..."
     nohup ollama serve >/tmp/vbi_ollama.log 2>&1 &
-    for _ in 1 2 3 4 5; do
-      curl -sf http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break
-      sleep 1
-    done
   fi
-  if ollama list 2>/dev/null | grep -q "qwen3"; then
+  OLLAMA_CHECK_JSON="$(PYTHONPATH="$REPO_DIR${PYTHONPATH:+:$PYTHONPATH}" "$VENV_PY" -m tui.cli check-ollama)"
+  OLLAMA_STATUS="$("$VENV_PY" -c "import json,sys; print(json.loads(sys.argv[1])['status'])" "$OLLAMA_CHECK_JSON")"
+  if [[ "$OLLAMA_STATUS" == "ready_with_qwen" ]]; then
     echo "Local Qwen3 model detected."
+  elif [[ "$OLLAMA_STATUS" == "startup_timeout" ]]; then
+    echo "WARNING: Ollama daemon did not respond within timeout; skipping model download to avoid duplicate pulls."
   else
-    echo "No local qwen3 model found."
+    echo "Ollama is responsive, but no local qwen3 model was found."
     if ask_confirm "Download local qwen3:8b (~5 GB) via Ollama now?"; then
       ollama pull qwen3:8b
     else

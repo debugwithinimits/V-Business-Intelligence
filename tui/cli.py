@@ -6,10 +6,15 @@ import json
 import os
 import platform
 import shutil
+import sqlite3
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import httpx
 
 from core.config import settings
 
@@ -31,12 +36,165 @@ def _manifest_path() -> Path:
     return _data_dir() / "manifest.json"
 
 
-def _backup_databases() -> Path | None:
+# --- 1. Ollama Cold-Start Reliability ---
+def wait_for_ollama_ready(
+    base_url: str = "http://127.0.0.1:11434",
+    timeout_s: float = 15.0,
+    poll_interval_s: float = 0.5,
+) -> Tuple[bool, str]:
+    """Poll Ollama /api/tags with bounded timeout until responsive."""
+    deadline = time.monotonic() + timeout_s
+    last_err = "unreachable"
+    while time.monotonic() <= deadline:
+        try:
+            resp = httpx.get(f"{base_url}/api/tags", timeout=2.0)
+            if resp.status_code == 200:
+                return True, "ready"
+            last_err = f"http_{resp.status_code}"
+        except Exception as exc:
+            last_err = type(exc).__name__
+        time.sleep(poll_interval_s)
+    return False, f"startup_timeout ({last_err})"
+
+
+def check_qwen_models(
+    base_url: str = "http://127.0.0.1:11434",
+    timeout_s: float = 15.0,
+    retries: int = 3,
+    delay_s: float = 1.0,
+) -> Dict[str, Any]:
+    """Distinguish Ollama startup delay/timeout from genuinely missing Qwen models."""
+    ok, state = wait_for_ollama_ready(base_url=base_url, timeout_s=timeout_s)
+    if not ok:
+        return {"status": "startup_timeout", "detail": state, "models": [], "qwen_models": []}
+
+    models: List[str] = []
+    for attempt in range(max(1, retries)):
+        try:
+            resp = httpx.get(f"{base_url}/api/tags", timeout=3.0)
+            if resp.status_code == 200:
+                data = resp.json()
+                models = [m.get("name") or m.get("model") or "" for m in data.get("models", [])]
+                models = [m for m in models if m]
+                if models:
+                    break
+        except Exception:
+            pass
+        if attempt + 1 < retries:
+            time.sleep(delay_s)
+
+    qwen_models = [m for m in models if "qwen" in m.lower()]
+    if qwen_models:
+        return {"status": "ready_with_qwen", "detail": "ok", "models": models, "qwen_models": qwen_models}
+    return {"status": "missing_qwen_model", "detail": "ollama_ready_no_qwen", "models": models, "qwen_models": []}
+
+
+# --- 2. Safe, Idempotent User-Data Migration ---
+def _sqlite_integrity_and_counts(db_path: Path) -> Tuple[bool, Dict[str, int]]:
+    con = sqlite3.connect(db_path)
+    try:
+        integ = con.execute("PRAGMA integrity_check").fetchone()[0]
+        tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+        counts = {t: int(con.execute(f"SELECT COUNT(*) FROM \"{t}\"").fetchone()[0]) for t in tables}
+        return (str(integ).lower() == "ok"), counts
+    finally:
+        con.close()
+
+
+def _copy_tree_newer_only(src_dir: Path, dest_dir: Path) -> int:
+    """Copy files from src_dir to dest_dir only when missing or newer in src; never overwrite newer dest."""
+    if not src_dir.is_dir():
+        return 0
+    copied = 0
+    for src_file in src_dir.rglob("*"):
+        if not src_file.is_file():
+            continue
+        rel = src_file.relative_to(src_dir)
+        dest_file = dest_dir / rel
+        dest_file.parent.mkdir(parents=True, exist_ok=True)
+        if not dest_file.exists() or src_file.stat().st_mtime > dest_file.stat().st_mtime + 1e-6:
+            shutil.copy2(src_file, dest_file)
+            copied += 1
+    return copied
+
+
+def migrate_legacy_data(
+    repo_dir: Optional[Path] = None,
+    data_dir: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Idempotently migrate repo-local data into data_dir with pre-migration backups & integrity checks."""
+    src_root = (repo_dir or _repo_dir()).resolve()
+    dst_root = (data_dir or _data_dir()).resolve()
+    if src_root == dst_root:
+        return {"skipped": True, "reason": "repo_and_data_dir_identical", "migrated_files": 0, "db_checks": {}}
+
+    for sub in ("database", "outputs", "backups", "logs", "datasets", "knowledge_library"):
+        (dst_root / sub).mkdir(parents=True, exist_ok=True)
+
+    ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    backup_dir = dst_root / "backups" / f"pre_migration_{ts}"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+
+    db_checks: Dict[str, Any] = {}
+    for db_name in ("vbi.db", "nec_command_center.db"):
+        src_db = src_root / "database" / db_name
+        dst_db = dst_root / "database" / db_name
+        if not src_db.is_file():
+            continue
+
+        # Back up existing destination DB and source DB before any action
+        if dst_db.is_file():
+            shutil.copy2(dst_db, backup_dir / f"dest_{db_name}")
+        shutil.copy2(src_db, backup_dir / f"src_{db_name}")
+
+        if dst_db.is_file() and dst_db.stat().st_mtime >= src_db.stat().st_mtime - 1e-6:
+            ok, counts = _sqlite_integrity_and_counts(dst_db)
+            db_checks[db_name] = {"action": "kept_newer_or_equal_dest", "integrity_ok": ok, "counts": counts}
+            continue
+
+        src_ok, src_counts = _sqlite_integrity_and_counts(src_db)
+        if not src_ok:
+            db_checks[db_name] = {"action": "skipped_corrupt_source", "integrity_ok": False, "counts": src_counts}
+            continue
+
+        tmp_db = dst_db.with_suffix(".db.tmp")
+        shutil.copy2(src_db, tmp_db)
+        dst_ok, dst_counts = _sqlite_integrity_and_counts(tmp_db)
+        if not dst_ok:
+            tmp_db.unlink(missing_ok=True)
+            raise RuntimeError(f"Migrated DB integrity check failed for {db_name}; backup preserved at {backup_dir}")
+        tmp_db.replace(dst_db)
+        db_checks[db_name] = {
+            "action": "migrated",
+            "integrity_ok": dst_ok,
+            "before_counts": src_counts,
+            "after_counts": dst_counts,
+        }
+
+    migrated_files = 0
+    for rel_tree in (
+        "database/chroma",
+        "knowledge_library",
+        "outputs",
+        "datasets",
+        "presentations/user_templates",
+    ):
+        migrated_files += _copy_tree_newer_only(src_root / rel_tree, dst_root / rel_tree)
+
+    return {
+        "skipped": False,
+        "backup_dir": str(backup_dir),
+        "migrated_files": migrated_files,
+        "db_checks": db_checks,
+    }
+
+
+def _backup_databases(prefix: str = "backup") -> Path | None:
     db_dir = _data_dir() / "database"
     if not db_dir.exists():
         return None
     ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    dest = _data_dir() / "backups" / f"backup_{ts}"
+    dest = _data_dir() / "backups" / f"{prefix}_{ts}"
     dest.mkdir(parents=True, exist_ok=True)
     copied = 0
     for name in ("vbi.db", "nec_command_center.db"):
@@ -47,8 +205,16 @@ def _backup_databases() -> Path | None:
     return dest if copied else None
 
 
+def importlib_version(pkg: str) -> str:
+    import importlib.metadata as m
+
+    try:
+        return m.version(pkg)
+    except Exception:
+        return "unknown"
+
+
 def cmd_version() -> int:
-    import rich
     import textual
 
     repo = _repo_dir()
@@ -77,15 +243,6 @@ def cmd_version() -> int:
     if manifest:
         print(f"Installed At: {manifest.get('installed_at', 'unknown')}")
     return 0
-
-
-def importlib_version(pkg: str) -> str:
-    import importlib.metadata as m
-
-    try:
-        return m.version(pkg)
-    except Exception:
-        return "unknown"
 
 
 def cmd_doctor() -> int:
@@ -136,22 +293,56 @@ def cmd_setup(extra_args: list[str]) -> int:
     return subprocess.call(["bash", str(installer), *extra_args])
 
 
-def cmd_update() -> int:
-    repo = _repo_dir()
-    backup_dir = _backup_databases()
+def cmd_update(repo_override: Optional[Path] = None, data_override: Optional[Path] = None) -> int:
+    repo = (repo_override or _repo_dir()).resolve()
+    data_dir = (data_override or _data_dir()).resolve()
+
+    # Refuse unsafe git pull if uncommitted tracked changes exist
+    dirty = subprocess.check_output(
+        ["git", "-C", str(repo), "status", "--porcelain", "--untracked-files=no"],
+        text=True,
+    ).strip()
+    if dirty:
+        print("ERROR: Uncommitted local changes detected in repository; refusing unsafe 'vbi update'.", file=sys.stderr)
+        print("Recovery: Run 'git status', then commit or 'git stash' your changes before updating.", file=sys.stderr)
+        return 1
+
+    # Always back up databases before updating
+    prev_env = os.environ.get("VBI_DATA_DIR")
+    os.environ["VBI_DATA_DIR"] = str(data_dir)
+    try:
+        backup_dir = _backup_databases(prefix="pre_update")
+    finally:
+        if prev_env is None:
+            os.environ.pop("VBI_DATA_DIR", None)
+        else:
+            os.environ["VBI_DATA_DIR"] = prev_env
+
     if backup_dir:
         print(f"Backed up databases to: {backup_dir}")
 
     print(f"Updating repository in {repo}...")
     rc = subprocess.call(["git", "-C", str(repo), "pull", "--ff-only"])
     if rc != 0:
-        print("git pull failed (resolve local changes first). Your data was preserved.", file=sys.stderr)
+        print("ERROR: 'git pull --ff-only' failed. Your local repo & databases were NOT overwritten.", file=sys.stderr)
+        if backup_dir:
+            print(f"Database backup preserved at: {backup_dir}", file=sys.stderr)
         return rc
 
     venv_py = repo / ".venv" / "bin" / "python"
     req = repo / "requirements.txt"
-    if shutil.which("uv") and venv_py.is_file() and req.is_file():
-        subprocess.call(["uv", "pip", "install", "--python", str(venv_py), "-r", str(req)])
+    if venv_py.is_file() and req.is_file():
+        if shutil.which("uv"):
+            dep_rc = subprocess.call(["uv", "pip", "install", "--python", str(venv_py), "-r", str(req)])
+        else:
+            dep_rc = subprocess.call([str(venv_py), "-m", "pip", "install", "-r", str(req)])
+        if dep_rc != 0:
+            print("ERROR: Dependency update failed.", file=sys.stderr)
+            print("Recovery Path:", file=sys.stderr)
+            print(f"  1. Re-run installer: bash {repo / 'install.sh'}", file=sys.stderr)
+            if backup_dir:
+                print(f"  2. Restore DBs if needed from: {backup_dir}", file=sys.stderr)
+            return dep_rc
 
     return cmd_doctor()
 
@@ -199,7 +390,7 @@ def main(argv: list[str] | None = None) -> int:
         "command",
         nargs="?",
         default="tui",
-        choices=["tui", "web", "doctor", "setup", "version", "update", "uninstall"],
+        choices=["tui", "web", "doctor", "setup", "version", "update", "uninstall", "check-ollama", "migrate"],
     )
     parser.add_argument("--yes", "-y", action="store_true", help="Confirm non-interactively where supported")
     args, unknown = parser.parse_known_args(argv)
@@ -218,6 +409,14 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_update()
     if args.command == "uninstall":
         return cmd_uninstall(assume_yes=args.yes)
+    if args.command == "check-ollama":
+        res = check_qwen_models()
+        print(json.dumps(res))
+        return 0
+    if args.command == "migrate":
+        res = migrate_legacy_data()
+        print(json.dumps(res, indent=2))
+        return 0
     return 0
 
 
