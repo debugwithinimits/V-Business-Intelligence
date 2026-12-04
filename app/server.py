@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from urllib.parse import urlparse
 
 from agents.decision_matrix import campuscycle_five_strategies, compare_strategies
@@ -31,6 +31,20 @@ from finance.reality_engine import (
 from inference.engine_router import inference_router
 from inference.ollama_client import OllamaOfflineError, ollama_client
 from nec.engine import load_practice_cases, solve_nec_challenge
+from nec.command_center import (
+    ARENA_FORMATS,
+    RESTRICTION_MODES,
+    ROLES_CATALOG,
+    allocate_and_rotate_roles,
+    evaluate_submission_with_judge,
+    generate_surprise_twist,
+    get_performance_dashboard,
+    ingest_nec_knowledge,
+    run_ecell_operations_plan,
+    run_finals_simulation,
+    seed_team_roster,
+)
+from nec.storage import list_attempts, list_finals_runs, list_members, list_vault_entries, upsert_member
 from nec.workflow import (
     create_workflow,
     export_workflow_deliverables,
@@ -924,6 +938,155 @@ def api_approve_workflow_stage(workflow_id: str, stage_num: int, req: WorkflowSt
 @app.post("/api/nec/workflows/{workflow_id}/export")
 def api_export_workflow(workflow_id: str, req: WorkflowExportRequest) -> Dict[str, Any]:
     return export_workflow_deliverables(workflow_id, slides_override=req.slides_override)
+
+
+# --- NEC Command Center ---
+class CommandCenterJudgeRequest(BaseModel):
+    module: str = "case_battle"
+    scenario_title: str
+    scenario_prompt: str
+    submission_text: str
+    member_ids: Optional[List[str]] = None
+    restriction_mode: str = "no_ai_no_internet"
+    duration_seconds: int = 1800
+    use_llm: bool = True
+
+
+class CommandCenterTwistRequest(BaseModel):
+    case_prompt: str
+    use_llm: bool = False
+
+
+class CommandCenterEcellOpsRequest(BaseModel):
+    event_name: str
+    expected_footfall: int = 2500
+    ticket_price_inr: float = 299.0
+    sponsorship_target_inr: float = 350000.0
+    fixed_ops_cost_inr: float = 220000.0
+    team_size: int = 18
+    crisis_scenario: Optional[str] = None
+
+
+class CommandCenterTeamSeedRequest(BaseModel):
+    count: int = 18
+
+
+class CommandCenterTeamRotateRequest(BaseModel):
+    rotation_step: int = 0
+
+
+class CommandCenterTeamMemberRequest(BaseModel):
+    member_id: Optional[str] = None
+    name: str
+    primary_role: str
+    backup_role: str
+    skills: Dict[str, int] = Field(default_factory=dict)
+    is_backup: bool = False
+
+
+class CommandCenterFinalsRequest(BaseModel):
+    title: str
+    restriction_mode: str = "no_device_pen_paper"
+    member_ids: List[str] = Field(default_factory=list)
+    round_submissions: List[Dict[str, Any]] = Field(default_factory=list)
+    use_llm: bool = True
+
+
+class CommandCenterVaultRequest(BaseModel):
+    title: str
+    content: str
+    provenance: str = "historical_account"
+    source_label: str = "Manual Entry"
+
+
+@app.get("/api/nec/command-center/overview")
+def api_nec_command_center_overview() -> Dict[str, Any]:
+    return {
+        "restriction_modes": RESTRICTION_MODES,
+        "arena_formats": ARENA_FORMATS,
+        "roles_catalog": ROLES_CATALOG,
+        "members": list_members(),
+        "dashboard": get_performance_dashboard(),
+        "vault_entries": list_vault_entries(),
+        "finals_runs": list_finals_runs(limit=15),
+        "attempts": list_attempts(limit=25),
+    }
+
+
+@app.post("/api/nec/command-center/judge-evaluate")
+def api_nec_command_center_judge(req: CommandCenterJudgeRequest) -> Dict[str, Any]:
+    return evaluate_submission_with_judge(
+        module=req.module,
+        scenario_title=req.scenario_title,
+        scenario_prompt=req.scenario_prompt,
+        submission_text=req.submission_text,
+        member_ids=req.member_ids,
+        restriction_mode=req.restriction_mode,
+        duration_seconds=req.duration_seconds,
+        use_llm=req.use_llm,
+    )
+
+
+@app.post("/api/nec/command-center/twist")
+def api_nec_command_center_twist(req: CommandCenterTwistRequest) -> Dict[str, Any]:
+    return generate_surprise_twist(req.case_prompt, use_llm=req.use_llm)
+
+
+@app.post("/api/nec/command-center/ecell-ops")
+def api_nec_command_center_ecell_ops(req: CommandCenterEcellOpsRequest) -> Dict[str, Any]:
+    return run_ecell_operations_plan(
+        event_name=req.event_name,
+        expected_footfall=req.expected_footfall,
+        ticket_price_inr=req.ticket_price_inr,
+        sponsorship_target_inr=req.sponsorship_target_inr,
+        fixed_ops_cost_inr=req.fixed_ops_cost_inr,
+        team_size=req.team_size,
+        crisis_scenario=req.crisis_scenario,
+    )
+
+
+@app.post("/api/nec/command-center/team/seed")
+def api_nec_command_center_team_seed(req: CommandCenterTeamSeedRequest) -> Dict[str, Any]:
+    members = seed_team_roster(count=req.count)
+    return {"count": len(members), "members": members}
+
+
+@app.post("/api/nec/command-center/team/rotate")
+def api_nec_command_center_team_rotate(req: CommandCenterTeamRotateRequest) -> Dict[str, Any]:
+    return allocate_and_rotate_roles(rotation_step=req.rotation_step)
+
+
+@app.post("/api/nec/command-center/team/member")
+def api_nec_command_center_team_member(req: CommandCenterTeamMemberRequest) -> Dict[str, Any]:
+    return upsert_member(
+        name=req.name,
+        primary_role=req.primary_role,
+        backup_role=req.backup_role,
+        skills=req.skills,
+        is_backup=req.is_backup,
+        member_id=req.member_id,
+    )
+
+
+@app.post("/api/nec/command-center/finals")
+def api_nec_command_center_finals(req: CommandCenterFinalsRequest) -> Dict[str, Any]:
+    return run_finals_simulation(
+        title=req.title,
+        restriction_mode=req.restriction_mode,
+        member_ids=req.member_ids,
+        round_submissions=req.round_submissions,
+        use_llm=req.use_llm,
+    )
+
+
+@app.post("/api/nec/command-center/vault")
+def api_nec_command_center_vault(req: CommandCenterVaultRequest) -> Dict[str, Any]:
+    return ingest_nec_knowledge(
+        title=req.title,
+        content=req.content,
+        provenance=req.provenance,
+        source_label=req.source_label,
+    )
 
 
 # --- Knowledge Vault ---

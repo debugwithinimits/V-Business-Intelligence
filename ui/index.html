@@ -351,6 +351,184 @@
           </div>
 
           <div id="necOutput" class="card mt-20 hidden"></div>
+
+          <!-- NEC Advanced Track & E-Summit Command Center -->
+          <div class="card mt-20" id="necCommandCenterCard">
+            <div class="card-header">
+              <div>
+                <h3>NEC Command Center (Advanced Track &amp; E-Summit Prep)</h3>
+                <p class="subtitle">Offline Case Battles, E-Cell Ops, Historical-Format Arena, 15–20 Member Team Intelligence, Judge &amp; Finals Simulators.</p>
+              </div>
+              <button class="btn-secondary" onclick="loadNecCommandCenter()">Refresh Command Center</button>
+            </div>
+
+            <div class="button-row mb-12" id="necCcSubtabs">
+              <button class="btn-primary" onclick="switchNecCcTab('arena', this)">Arena &amp; Judge</button>
+              <button class="btn-secondary" onclick="switchNecCcTab('ecell', this)">E-Cell Ops</button>
+              <button class="btn-secondary" onclick="switchNecCcTab('team', this)">Team (15–20)</button>
+              <button class="btn-secondary" onclick="switchNecCcTab('finals', this)">Finals Simulator</button>
+              <button class="btn-secondary" onclick="switchNecCcTab('vault', this)">NEC Vault &amp; Dashboard</button>
+            </div>
+
+            <!-- Sub-tab 1: Arena & Judge -->
+            <div id="necCc-arena" class="nec-cc-pane">
+              <div class="grid-3">
+                <div>
+                  <label>Arena Format (Historical Practice)</label>
+                  <select id="necCcArenaFormat" onchange="onNecArenaFormatChange()"></select>
+                </div>
+                <div>
+                  <label>Restriction Mode</label>
+                  <select id="necCcRestrictionMode"></select>
+                </div>
+                <div>
+                  <label>Active Team Members (comma-separated IDs, optional)</label>
+                  <input id="necCcMemberIds" type="text" placeholder="Leave blank for all active or e.g. mem_1,mem_2" />
+                </div>
+              </div>
+              <p id="necCcArenaDisclaimer" class="subtitle mt-8"></p>
+              <label class="mt-8">Scenario Prompt</label>
+              <textarea id="necCcScenarioPrompt" rows="3" placeholder="Select an Arena format or enter a case / surprise challenge prompt..."></textarea>
+              <div class="button-row mt-8">
+                <button class="btn-secondary" onclick="injectNecSurpriseTwist()">Inject Surprise Twist</button>
+                <label style="display:inline-flex;align-items:center;gap:6px;margin:0;">
+                  <input type="checkbox" id="necCcUseLlm" checked /> Use Local Qwen Judge (after submission)
+                </label>
+              </div>
+              <label class="mt-12">Your Team's Solution / Pitch / Strategy Submission</label>
+              <textarea id="necCcSubmission" rows="5" placeholder="Write your structured answer (numbers, unit economics, risks, 90-day execution)..."></textarea>
+              <div class="button-row mt-8">
+                <button class="btn-primary" onclick="runNecJudgeEvaluation()">Evaluate with Judge Simulator</button>
+              </div>
+              <div id="necCcJudgeOut" class="mt-12"></div>
+            </div>
+
+            <!-- Sub-tab 2: E-Cell Ops -->
+            <div id="necCc-ecell" class="nec-cc-pane hidden">
+              <div class="grid-3">
+                <div>
+                  <label>Flagship Event Name</label>
+                  <input id="ecellEventName" type="text" value="E-Summit Flagship Conclave" />
+                </div>
+                <div>
+                  <label>Expected Footfall</label>
+                  <input id="ecellFootfall" type="number" value="2500" />
+                </div>
+                <div>
+                  <label>Ticket Price (INR)</label>
+                  <input id="ecellTicketPrice" type="number" value="299" />
+                </div>
+                <div>
+                  <label>Sponsorship Target (INR)</label>
+                  <input id="ecellSponsorTarget" type="number" value="350000" />
+                </div>
+                <div>
+                  <label>Fixed Ops Cost (INR)</label>
+                  <input id="ecellFixedCost" type="number" value="220000" />
+                </div>
+                <div>
+                  <label>Core Team Size</label>
+                  <input id="ecellTeamSize" type="number" value="18" />
+                </div>
+              </div>
+              <label class="mt-8">Crisis Scenario (Optional)</label>
+              <input id="ecellCrisis" type="text" placeholder="e.g., Title sponsor pulls out 48h prior + auditorium power failure" />
+              <div class="button-row mt-8">
+                <button class="btn-primary" onclick="runEcellOpsPlan()">Generate E-Cell Operations &amp; Crisis Plan</button>
+              </div>
+              <div id="necCcEcellOut" class="mt-12"></div>
+            </div>
+
+            <!-- Sub-tab 3: Team Intelligence (15-20) -->
+            <div id="necCc-team" class="nec-cc-pane hidden">
+              <div class="button-row mb-12">
+                <button class="btn-primary" onclick="seedNecTeam(18)">Seed 18-Member Roster</button>
+                <button class="btn-secondary" onclick="rotateNecTeam()">Rotate Roles (+1)</button>
+                <span id="necCcTeamCount" class="badge">0 members</span>
+              </div>
+              <div class="grid-3">
+                <div>
+                  <label>Member Name</label>
+                  <input id="necMemberName" type="text" placeholder="Aarav Sharma" />
+                </div>
+                <div>
+                  <label>Primary Role</label>
+                  <select id="necMemberPrimaryRole"></select>
+                </div>
+                <div>
+                  <label>Backup Role</label>
+                  <select id="necMemberBackupRole"></select>
+                </div>
+              </div>
+              <div class="button-row mt-8">
+                <label style="display:inline-flex;align-items:center;gap:6px;margin:0;">
+                  <input type="checkbox" id="necMemberIsBackup" /> Designate as Backup / Reserve
+                </label>
+                <button class="btn-secondary" onclick="addNecTeamMember()">Add / Update Member</button>
+              </div>
+              <div id="necCcTeamOut" class="mt-12"></div>
+            </div>
+
+            <!-- Sub-tab 4: Finals Simulator -->
+            <div id="necCc-finals" class="nec-cc-pane hidden">
+              <div class="grid-2">
+                <div>
+                  <label>Finals Simulation Title</label>
+                  <input id="necFinalsTitle" type="text" value="NEC Advanced Track Mock Finals" />
+                </div>
+                <div>
+                  <label>Finals Restriction Mode</label>
+                  <select id="necFinalsMode"></select>
+                </div>
+              </div>
+              <div class="grid-3 mt-8">
+                <div>
+                  <label>Round 1: Case Battle Submission</label>
+                  <textarea id="necFinalsR1" rows="4" placeholder="Market sizing, unit economics, 90-day plan..."></textarea>
+                </div>
+                <div>
+                  <label>Round 2: Corporate Duel / Negotiation</label>
+                  <textarea id="necFinalsR2" rows="4" placeholder="Competitive response, BATNA, margin protection..."></textarea>
+                </div>
+                <div>
+                  <label>Round 3: Crisis / Unpredictable Challenge</label>
+                  <textarea id="necFinalsR3" rows="4" placeholder="Contingency reallocation, SLA, communication..."></textarea>
+                </div>
+              </div>
+              <div class="button-row mt-8">
+                <button class="btn-primary" onclick="runNecFinalsSim()">Run Multi-Round Finals Simulation</button>
+              </div>
+              <div id="necCcFinalsOut" class="mt-12"></div>
+            </div>
+
+            <!-- Sub-tab 5: NEC Vault & Dashboard -->
+            <div id="necCc-vault" class="nec-cc-pane hidden">
+              <div class="grid-3">
+                <div>
+                  <label>Knowledge Title</label>
+                  <input id="necVaultTitle" type="text" placeholder="NEC 2025 Finals Rubric Notes" />
+                </div>
+                <div>
+                  <label>Provenance Tag</label>
+                  <select id="necVaultProvenance">
+                    <option value="verified_official">verified_official</option>
+                    <option value="historical_account" selected>historical_account</option>
+                    <option value="generated_practice">generated_practice</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Source Label</label>
+                  <input id="necVaultSource" type="text" placeholder="E-Cell IITB Handbook / Alumni Notes" />
+                </div>
+              </div>
+              <label class="mt-8">Knowledge Content (Indexed Offline into Local RAG)</label>
+              <textarea id="necVaultContent" rows="3" placeholder="Paste verified guidelines, historical round notes, or practice frameworks..."></textarea>
+              <div class="button-row mt-8">
+                <button class="btn-primary" onclick="ingestNecVaultEntry()">Ingest into NEC Vault</button>
+              </div>
+              <div id="necCcDashboardOut" class="mt-12"></div>
+            </div>
+          </div>
         </section>
 
         <!-- 8. KNOWLEDGE VAULT -->

@@ -881,11 +881,296 @@ async function unloadAllModels() {
   refreshStatus();
 }
 
+// --- NEC Command Center ---
+let necCcOverview = null;
+let necRotationStep = 0;
+
+function switchNecCcTab(tabName, btn) {
+  document.querySelectorAll(".nec-cc-pane").forEach((el) => el.classList.add("hidden"));
+  const target = document.getElementById(`necCc-${tabName}`);
+  if (target) target.classList.remove("hidden");
+  document.querySelectorAll("#necCcSubtabs button").forEach((b) => {
+    b.classList.remove("btn-primary");
+    b.classList.add("btn-secondary");
+  });
+  if (btn) {
+    btn.classList.remove("btn-secondary");
+    btn.classList.add("btn-primary");
+  }
+}
+
+async function loadNecCommandCenter() {
+  try {
+    necCcOverview = await api("/api/nec/command-center/overview");
+    const arenaSel = document.getElementById("necCcArenaFormat");
+    const modesSel = document.getElementById("necCcRestrictionMode");
+    const finalsSel = document.getElementById("necFinalsMode");
+    const pRoleSel = document.getElementById("necMemberPrimaryRole");
+    const bRoleSel = document.getElementById("necMemberBackupRole");
+    if (!arenaSel) return;
+
+    const formats = necCcOverview.arena_formats || {};
+    arenaSel.innerHTML = Object.entries(formats)
+      .map(([k, v]) => `<option value="${k}">${v.name} (${v.recommended_minutes}m)</option>`)
+      .join("");
+    onNecArenaFormatChange();
+
+    const modes = necCcOverview.restriction_modes || {};
+    const modeOpts = Object.entries(modes)
+      .map(([k, v]) => `<option value="${k}">${v.label}</option>`)
+      .join("");
+    modesSel.innerHTML = modeOpts;
+    finalsSel.innerHTML = modeOpts;
+
+    const roles = necCcOverview.roles_catalog || [];
+    const roleOpts = roles.map((r) => `<option value="${r}">${r}</option>`).join("");
+    pRoleSel.innerHTML = roleOpts;
+    bRoleSel.innerHTML = roleOpts;
+
+    renderNecTeamTable(necCcOverview.members || [], null);
+    renderNecDashboardAndVault(necCcOverview.dashboard || {}, necCcOverview.vault_entries || []);
+  } catch (e) {
+    console.warn("NEC Command Center load failed:", e);
+  }
+}
+
+function onNecArenaFormatChange() {
+  if (!necCcOverview) return;
+  const key = document.getElementById("necCcArenaFormat").value;
+  const fmt = (necCcOverview.arena_formats || {})[key];
+  if (!fmt) return;
+  document.getElementById("necCcArenaDisclaimer").textContent = fmt.disclaimer || "";
+  document.getElementById("necCcScenarioPrompt").value = fmt.prompt || "";
+}
+
+async function injectNecSurpriseTwist() {
+  const promptEl = document.getElementById("necCcScenarioPrompt");
+  const res = await api("/api/nec/command-center/twist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ case_prompt: promptEl.value, use_llm: false }),
+  });
+  promptEl.value = res.updated_prompt || promptEl.value;
+}
+
+async function runNecJudgeEvaluation() {
+  const out = document.getElementById("necCcJudgeOut");
+  const sub = document.getElementById("necCcSubmission").value.trim();
+  if (!sub) { out.innerHTML = `<p class="muted">Enter your submission first.</p>`; return; }
+  out.innerHTML = `<p class="muted">Evaluating submission with Judge Simulator...</p>`;
+  const fmtKey = document.getElementById("necCcArenaFormat").value;
+  const fmt = (necCcOverview?.arena_formats || {})[fmtKey] || { name: "NEC Challenge" };
+  const memberIdsRaw = document.getElementById("necCcMemberIds").value.trim();
+  const memberIds = memberIdsRaw ? memberIdsRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
+  try {
+    const res = await api("/api/nec/command-center/judge-evaluate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        module: fmtKey,
+        scenario_title: fmt.name || fmtKey,
+        scenario_prompt: document.getElementById("necCcScenarioPrompt").value,
+        submission_text: sub,
+        member_ids: memberIds,
+        restriction_mode: document.getElementById("necCcRestrictionMode").value,
+        use_llm: document.getElementById("necCcUseLlm").checked,
+      }),
+    });
+    const scores = res.scores || {};
+    const scoreBadges = Object.entries(scores)
+      .map(([k, v]) => `<span class="badge">${k}: ${v}/10</span>`)
+      .join(" ");
+    const qs = (res.follow_up_questions || []).map((q) => `<li>${q}</li>`).join("");
+    const unsup = (res.unsupported_assumptions || []).map((u) => `<li>${u}</li>`).join("");
+    const deltaText = res.improvement_delta == null ? "First attempt" : `${res.improvement_delta >= 0 ? "+" : ""}${res.improvement_delta}`;
+    out.innerHTML = `
+      <div class="card">
+        <div class="card-header">
+          <h4>Judge Score: ${res.overall_score}/100 (Delta: ${deltaText})</h4>
+          <span class="badge">${document.getElementById("necCcRestrictionMode").value}</span>
+        </div>
+        <div class="button-row mb-8">${scoreBadges}</div>
+        <p><strong>Verdict:</strong> ${res.verdict || ""}</p>
+        <h5>Judge Follow-Up Questions</h5><ul>${qs}</ul>
+        ${unsup ? `<h5>Unsupported Assumptions Flagged</h5><ul>${unsup}</ul>` : ""}
+      </div>`;
+    loadNecCommandCenter();
+  } catch (e) {
+    out.innerHTML = `<p class="muted">Error: ${e.message}</p>`;
+  }
+}
+
+async function runEcellOpsPlan() {
+  const out = document.getElementById("necCcEcellOut");
+  out.innerHTML = `<p class="muted">Generating E-Cell Operations &amp; Crisis Plan...</p>`;
+  try {
+    const res = await api("/api/nec/command-center/ecell-ops", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event_name: document.getElementById("ecellEventName").value,
+        expected_footfall: Number(document.getElementById("ecellFootfall").value || 2500),
+        ticket_price_inr: Number(document.getElementById("ecellTicketPrice").value || 299),
+        sponsorship_target_inr: Number(document.getElementById("ecellSponsorTarget").value || 350000),
+        fixed_ops_cost_inr: Number(document.getElementById("ecellFixedCost").value || 220000),
+        team_size: Number(document.getElementById("ecellTeamSize").value || 18),
+        crisis_scenario: document.getElementById("ecellCrisis").value.trim() || null,
+      }),
+    });
+    const b = res.budget_summary || {};
+    out.innerHTML = `
+      <div class="card">
+        <h4>${res.event_name} — Financial &amp; Ops Summary</h4>
+        <p>Total Revenue: INR ${b.total_revenue_inr} | Total Cost: INR ${b.total_cost_inr} | <strong>Net Surplus: INR ${b.net_surplus_inr}</strong> | Break-even Tickets: ${b.break_even_tickets}</p>
+        <pre class="md-out">${JSON.stringify({ sponsorship_tiers: res.sponsorship_tiers, departments: res.departments, crisis_contingency: res.crisis_contingency, semester_ecosystem_plan: res.semester_ecosystem_plan }, null, 2)}</pre>
+      </div>`;
+  } catch (e) {
+    out.innerHTML = `<p class="muted">Error: ${e.message}</p>`;
+  }
+}
+
+function renderNecTeamTable(members, rotationInfo) {
+  const countEl = document.getElementById("necCcTeamCount");
+  if (countEl) countEl.textContent = `${members.length} members`;
+  const out = document.getElementById("necCcTeamOut");
+  if (!out) return;
+  if (!members.length) {
+    out.innerHTML = `<p class="muted">No team members yet. Click "Seed 18-Member Roster" to create a full 18-member NEC squad with primary/backup roles.</p>`;
+    return;
+  }
+  const rows = members.map((m) => `
+    <tr>
+      <td>${m.name}</td>
+      <td>${m.assigned_role || m.primary_role}</td>
+      <td>${m.backup_cover || m.backup_role}</td>
+      <td>${(m.is_backup || m.is_backup_member) ? "Backup" : "Active"}</td>
+    </tr>`).join("");
+  const rotBanner = rotationInfo
+    ? `<p class="subtitle">Rotation Step ${rotationInfo.rotation_step}: ${rotationInfo.team_size} members assigned with primary + backup cover.</p>`
+    : "";
+  out.innerHTML = `
+    ${rotBanner}
+    <div style="max-height:300px;overflow:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead><tr><th align="left">Name</th><th align="left">Primary Role</th><th align="left">Backup Role</th><th align="left">Status</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+async function seedNecTeam(count) {
+  const res = await api("/api/nec/command-center/team/seed", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ count }),
+  });
+  renderNecTeamTable(res.members || [], null);
+}
+
+async function rotateNecTeam() {
+  necRotationStep += 1;
+  const res = await api("/api/nec/command-center/team/rotate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rotation_step: necRotationStep }),
+  });
+  renderNecTeamTable(res.assignments || [], res);
+}
+
+async function addNecTeamMember() {
+  const name = document.getElementById("necMemberName").value.trim();
+  if (!name) return;
+  await api("/api/nec/command-center/team/member", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name,
+      primary_role: document.getElementById("necMemberPrimaryRole").value,
+      backup_role: document.getElementById("necMemberBackupRole").value,
+      is_backup: document.getElementById("necMemberIsBackup").checked,
+      skills: { structuring: 7, finance: 7, pitching: 7, operations: 7 },
+    }),
+  });
+  document.getElementById("necMemberName").value = "";
+  loadNecCommandCenter();
+}
+
+async function runNecFinalsSim() {
+  const out = document.getElementById("necCcFinalsOut");
+  out.innerHTML = `<p class="muted">Running Multi-Round Finals Simulation...</p>`;
+  const rounds = [
+    { round_title: "Round 1: Case Battle", prompt: "20-minute timed case battle", submission_text: document.getElementById("necFinalsR1").value || "TAM/SAM/SOM sizing, 35% gross margin, 90-day pilot rollout." },
+    { round_title: "Round 2: Corporate Duel", prompt: "Corporate duel & margin defense", submission_text: document.getElementById("necFinalsR2").value || "BATNA floor at INR 2.5L, tiered exclusivity, risk-mitigated SLA." },
+    { round_title: "Round 3: Crisis Challenge", prompt: "Mid-event crisis response", submission_text: document.getElementById("necFinalsR3").value || "Reallocate 3 backup leads, shift to backup generator, notify attendees." },
+  ];
+  const memberIds = (necCcOverview?.members || []).slice(0, 6).map((m) => m.id);
+  try {
+    const res = await api("/api/nec/command-center/finals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: document.getElementById("necFinalsTitle").value,
+        restriction_mode: document.getElementById("necFinalsMode").value,
+        member_ids: memberIds,
+        round_submissions: rounds,
+        use_llm: document.getElementById("necCcUseLlm")?.checked ?? true,
+      }),
+    });
+    const rep = res.final_report || {};
+    out.innerHTML = `
+      <div class="card">
+        <h4>${res.title} — Overall Finals Score: ${rep.overall_team_score || 0}/100 (${res.restriction_mode})</h4>
+        <p><strong>Recommendation:</strong> ${rep.recommendation || ""}</p>
+        <pre class="md-out">${JSON.stringify({ final_report: rep, rounds: res.rounds }, null, 2)}</pre>
+      </div>`;
+    loadNecCommandCenter();
+  } catch (e) {
+    out.innerHTML = `<p class="muted">Error: ${e.message}</p>`;
+  }
+}
+
+function renderNecDashboardAndVault(dash, vaultEntries) {
+  const out = document.getElementById("necCcDashboardOut");
+  if (!out) return;
+  const entriesHtml = (vaultEntries || [])
+    .slice(0, 8)
+    .map((v) => `<li><strong>[${v.provenance}]</strong> ${v.title} <em>(${v.source_label})</em></li>`)
+    .join("");
+  out.innerHTML = `
+    <div class="card">
+      <h4>Performance Dashboard</h4>
+      <p>Total Attempts: <strong>${dash.attempts_count || 0}</strong> | Team Avg: <strong>${dash.team_avg_score || 0}/100</strong> | Weakest: <strong>${dash.weakest_dimension || "-"}</strong></p>
+      <p><strong>Recommended Next Task:</strong> ${dash.next_recommended_task || "-"}</p>
+      <h5>NEC Knowledge Vault (${(vaultEntries || []).length} entries)</h5>
+      <ul>${entriesHtml || "<li class='muted'>No provenance-tagged NEC entries yet.</li>"}</ul>
+    </div>`;
+}
+
+async function ingestNecVaultEntry() {
+  const title = document.getElementById("necVaultTitle").value.trim();
+  const content = document.getElementById("necVaultContent").value.trim();
+  if (!title || !content) return;
+  await api("/api/nec/command-center/vault", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title,
+      content,
+      provenance: document.getElementById("necVaultProvenance").value,
+      source_label: document.getElementById("necVaultSource").value.trim() || "Manual Entry",
+    }),
+  });
+  document.getElementById("necVaultTitle").value = "";
+  document.getElementById("necVaultContent").value = "";
+  loadNecCommandCenter();
+}
+
 // Boot
 refreshStatus();
 loadStartupModules();
 refreshPptMcpStatus();
 loadNecCases();
 loadNecWorkflows();
+loadNecCommandCenter();
 loadVaultDocs();
 loadAdapters();
