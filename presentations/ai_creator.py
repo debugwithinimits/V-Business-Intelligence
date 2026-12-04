@@ -11,12 +11,14 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from core.config import settings
 from core.database import db
 from inference.ollama_client import OllamaOfflineError, ollama_client
+from presentations.mastery_rag import retrieve_mastery_guidance
 from presentations.ppt_mcp_client import (
     PowerPointMCPError,
     _make_download_url,
     generate_pitch_desk,
 )
 from presentations.skills import PRESENTATION_SKILLS, get_skill
+from presentations.style_intelligence import resolve_visual_style
 from presentations.template_universe import THEME_BY_ID
 from presentations.version_history import list_versions, snapshot_version
 from retrieval.engine import retrieval_engine
@@ -160,9 +162,12 @@ def select_design_identity(brief: Dict[str, Any]) -> Dict[str, Any]:
         theme_id = candidates[idx]
 
     theme = THEME_BY_ID.get(theme_id) or THEME_BY_ID["obsidian_emerald"]
+    styled = resolve_visual_style(f"{cat} {brief.get('title', '')}")
     return {
         "theme_id": theme.id,
         "theme_name": theme.name,
+        "style_id": styled.get("style_id"),
+        "style_name": styled.get("style_name"),
         "visual_system": theme.visual_system,
         "bg_hex": theme.bg_hex,
         "surface_hex": theme.surface_hex,
@@ -170,8 +175,8 @@ def select_design_identity(brief: Dict[str, Any]) -> Dict[str, Any]:
         "accent_hex": theme.accent_hex,
         "text_hex": theme.text_hex,
         "muted_hex": theme.muted_hex,
-        "title_font": theme.title_font,
-        "body_font": theme.body_font,
+        "title_font": styled.get("title_font", theme.title_font),
+        "body_font": styled.get("body_font", theme.body_font),
         "cover_style": theme.cover_style,
         "header_style": theme.header_style,
         "is_dark": theme.is_dark,
@@ -182,6 +187,7 @@ def select_design_identity(brief: Dict[str, Any]) -> Dict[str, Any]:
 def plan_outline(prompt: str, brief: Dict[str, Any], vault_hits: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Stage 4: Create a structured slide-by-slide outline with visual storytelling roles."""
     skill = get_skill(brief["category"])
+    mastery = retrieve_mastery_guidance(brief["category"], prompt, top_k=4)
     vault_note = (
         "Available Knowledge Vault snippets:\n"
         + "\n".join(f"- [{h['source']}]: {h['excerpt'][:200]}" for h in vault_hits[:4])
@@ -189,11 +195,13 @@ def plan_outline(prompt: str, brief: Dict[str, Any], vault_hits: List[Dict[str, 
         else "No Knowledge Vault documents matched; clearly frame illustrative projections as estimates."
     )
     system = (
-        "You are a presentation architect. Plan an exact slide-by-slide outline and return ONLY valid JSON: "
+        "You are an elite presentation architect. Plan an exact slide-by-slide outline and return ONLY valid JSON: "
         '{"slides": [{"slide_index": 1, "role": "...", "visual_type": "...", "title": "...", "key_message": "...", "needs_chart": false, "needs_table": false}]}. '
+        "Every slide title MUST be a crisp Action Title communicating an insight (never a generic topic label like 'Overview' or 'Results'). "
         "Slide 1 MUST have role='cover' and visual_type='hero_cover'. "
-        "Allowed visual_type values for slides 2..N: 'kpi_strip', 'chart_analysis', 'comparison_table', 'diagram_flow', 'two_column_cards', 'timeline_roadmap', 'executive_bullets'. "
-        "Ensure rich visual variety across the deck (include at least 1 chart_analysis and 1 comparison_table or diagram_flow when appropriate)."
+        "Allowed visual_type values for slides 2..N: 'big_number', 'kpi_strip', 'chart_analysis', 'comparison_table', 'diagram_flow', 'pyramid_funnel', 'two_column_cards', 'timeline_roadmap', 'section_divider'. "
+        "Vary visual_type across consecutive slides; include charts, tables, and diagrams where they improve communication.\n\n"
+        f"{mastery}"
     )
     user_p = (
         f"Prompt: {prompt}\n"
@@ -208,7 +216,19 @@ def plan_outline(prompt: str, brief: Dict[str, Any], vault_hits: List[Dict[str, 
     )
     data, _ = _llm_json(user_p, system=system, temperature=0.25)
     raw_slides = data.get("slides") or []
+    allowed_types = (
+        "big_number",
+        "kpi_strip",
+        "chart_analysis",
+        "comparison_table",
+        "diagram_flow",
+        "pyramid_funnel",
+        "two_column_cards",
+        "timeline_roadmap",
+        "section_divider",
+    )
     outline: List[Dict[str, Any]] = []
+    prev_vtype = ""
     for idx in range(brief["slide_count"]):
         src = raw_slides[idx] if idx < len(raw_slides) and isinstance(raw_slides[idx], dict) else {}
         if idx == 0:
@@ -216,16 +236,11 @@ def plan_outline(prompt: str, brief: Dict[str, Any], vault_hits: List[Dict[str, 
             role = "cover"
         else:
             vtype = str(src.get("visual_type") or "two_column_cards")
-            if vtype not in (
-                "kpi_strip",
-                "chart_analysis",
-                "comparison_table",
-                "diagram_flow",
-                "two_column_cards",
-                "timeline_roadmap",
-                "executive_bullets",
-            ):
+            if vtype not in allowed_types:
                 vtype = "two_column_cards"
+            if vtype == prev_vtype:
+                vtype = allowed_types[(allowed_types.index(vtype) + 1) % (len(allowed_types) - 1)]
+            prev_vtype = vtype
             role = str(src.get("role") or "content")
         outline.append(
             {
@@ -250,6 +265,7 @@ def generate_slides_content(
 ) -> List[Dict[str, Any]]:
     """Stage 5: Structured batch-by-batch slide generation (never one short LLM call for whole deck)."""
     skill = get_skill(brief["category"])
+    mastery = retrieve_mastery_guidance(brief["category"], prompt, top_k=3)
     vault_block = (
         "\n".join(f"[{h['source']}]: {h['excerpt']}" for h in vault_hits[:4])
         if vault_hits
@@ -263,13 +279,13 @@ def generate_slides_content(
         system = (
             "You are a world-class presentation designer and domain expert. Generate detailed, concise, editable slide content "
             "for ONLY the requested batch of slides. Return ONLY valid JSON: {\"slides\": [...]}. "
-            "Each slide object MUST contain: slide_index, visual_type, title, subtitle, bullets (list of 3-5 crisp strings, max 14 words each), "
-            "kpis (list of up to 3 dicts {label, value} when visual_type is kpi_strip or useful), "
-            "diagram_steps (list of 3-4 dicts {step, detail} when visual_type is diagram_flow or timeline_roadmap), "
+            "Each slide object MUST contain: slide_index, visual_type, title (Action Title stating the insight), subtitle, bullets (list of 3-4 crisp strings, max 14 words each), "
+            "kpis (list of 1-3 dicts {label, value} when visual_type is kpi_strip or big_number), "
+            "diagram_steps (list of 3-4 dicts {step, detail} when visual_type is diagram_flow, pyramid_funnel, or timeline_roadmap), "
             "chart (null OR {chart_type: 'column'|'bar'|'line'|'pie', title, categories: [...], series: [{name, values: [numbers]}]}), "
             "table (null OR {headers: [...], rows: [[...], [...]]}), "
             "visual_instructions (short design note), and notes (2-3 sentence speaker notes). "
-            f"Density rules: {skill.density_rules}"
+            f"Density rules: {skill.density_rules}\n{mastery}"
         )
         user_p = (
             f"Original Request: {prompt}\n"

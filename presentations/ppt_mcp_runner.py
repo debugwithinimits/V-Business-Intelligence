@@ -37,13 +37,13 @@ async def _add_cover_slide(s: ClientSession, sl: Dict[str, Any], design: Dict[st
 
     if cover_style == "split_hero":
         await call_ppt(s, "ppt_add_shape", {"slide_index": 1, "shape_type": "rectangle", "left": 620, "top": 0, "width": 340, "height": 540, "fill_color": prim, "line_visible": False})
-        await call_ppt(s, "ppt_add_shape", {"slide_index": 1, "shape_type": "rounded_rectangle", "left": 650, "top": 150, "width": 280, "height": 240, "fill_color": surf, "line_visible": False})
-        await call_ppt(s, "ppt_add_textbox", {"slide_index": 1, "left": 670, "top": 180, "width": 240, "height": 180, "text": "\n".join(sl.get("bullets", [])[:3]) or "Offline AI Strategy", "font_name": bfont, "font_size": 14, "font_color": fg})
+        await call_ppt(s, "ppt_add_shape", {"slide_index": 1, "shape_type": "rounded_rectangle", "left": 650, "top": 150, "width": 280, "height": 240, "fill_color": surf, "line_visible": False, "corner_radius": 0.08})
+        await call_ppt(s, "ppt_add_textbox", {"slide_index": 1, "left": 670, "top": 175, "width": 240, "height": 190, "text": "\n\n".join(f"• {b}" for b in sl.get("bullets", [])[:3]) or "Executive Briefing", "font_name": bfont, "font_size": 14, "font_color": fg})
         title_w = 520
         title_left = 54
     elif cover_style == "top_banner":
         await call_ppt(s, "ppt_add_shape", {"slide_index": 1, "shape_type": "rectangle", "left": 0, "top": 0, "width": 960, "height": 18, "fill_color": prim, "line_visible": False})
-        await call_ppt(s, "ppt_add_shape", {"slide_index": 1, "shape_type": "rectangle", "left": 0, "top": 18, "width": 960, "height": 6, "fill_color": acc, "line_visible": False})
+        await call_ppt(s, "ppt_add_shape", {"slide_index": 1, "shape_type": "rectangle", "left": 0, "top": 18, "width": 960, "height": 5, "fill_color": acc, "line_visible": False})
         title_w = 840
         title_left = 60
     elif cover_style == "centered_minimal":
@@ -51,7 +51,6 @@ async def _add_cover_slide(s: ClientSession, sl: Dict[str, Any], design: Dict[st
         title_w = 780
         title_left = 90
     else:
-        # left_bar or diagonal_band fallback
         await call_ppt(s, "ppt_add_shape", {"slide_index": 1, "shape_type": "rectangle", "left": 48, "top": 125, "width": 10, "height": 270, "fill_color": prim, "line_visible": False})
         await call_ppt(s, "ppt_add_shape", {"slide_index": 1, "shape_type": "rectangle", "left": 48, "top": 405, "width": 160, "height": 4, "fill_color": acc, "line_visible": False})
         title_w = 810
@@ -80,10 +79,26 @@ async def _add_content_slide(s: ClientSession, idx: int, sl: Dict[str, Any], des
     tfont = design.get("title_font", "Helvetica Neue")
     bfont = design.get("body_font", "Helvetica Neue")
 
+    vtype = sl.get("visual_type", "two_column_cards")
+    bullets = [str(b) for b in (sl.get("bullets") or []) if str(b).strip()]
+    chart = sl.get("chart")
+    table = sl.get("table")
+    kpis = sl.get("kpis") or []
+    dsteps = sl.get("diagram_steps") or []
+
+    # Section divider slide composition
+    if vtype == "section_divider":
+        await call_ppt(s, "ppt_set_slide_background", {"slide_index": idx, "fill_type": "solid", "color": prim})
+        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rectangle", "left": 0, "top": 0, "width": 26, "height": 540, "fill_color": acc, "line_visible": False})
+        await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 80, "top": 180, "width": 800, "height": 110, "text": sl.get("title", f"Section {idx}"), "font_name": tfont, "font_size": 34, "bold": True, "font_color": "#FFFFFF"})
+        if sl.get("subtitle"):
+            await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 80, "top": 300, "width": 760, "height": 60, "text": sl["subtitle"][:140], "font_name": bfont, "font_size": 17, "font_color": "#E2E8F0"})
+        return
+
     await call_ppt(s, "ppt_set_slide_background", {"slide_index": idx, "fill_type": "solid", "color": bg})
     await call_ppt(s, "ppt_add_textbox", {
-        "slide_index": idx, "left": 48, "top": 24, "width": 864, "height": 48,
-        "text": sl.get("title", f"Slide {idx}"), "font_name": tfont, "font_size": 23, "bold": True, "font_color": fg,
+        "slide_index": idx, "left": 48, "top": 22, "width": 864, "height": 50,
+        "text": sl.get("title", f"Slide {idx}"), "font_name": tfont, "font_size": 22, "bold": True, "font_color": fg,
     })
     await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rectangle", "left": 48, "top": 76, "width": 864, "height": 3, "fill_color": prim, "line_visible": False})
 
@@ -96,12 +111,17 @@ async def _add_content_slide(s: ClientSession, idx: int, sl: Dict[str, Any], des
 
     body_top = 114
     body_h = 376
-    bullets = [str(b) for b in (sl.get("bullets") or []) if str(b).strip()]
-    chart = sl.get("chart")
-    table = sl.get("table")
-    kpis = sl.get("kpis") or []
-    dsteps = sl.get("diagram_steps") or []
-    vtype = sl.get("visual_type", "two_column_cards")
+
+    # Big-Number Hero Metric composition
+    if vtype == "big_number" and kpis:
+        hero = kpis[0]
+        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 48, "top": body_top, "width": 340, "height": body_h, "fill_color": surf, "line_visible": True, "line_color": prim, "line_weight": 1.5, "corner_radius": 0.06})
+        await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 70, "top": body_top + 70, "width": 296, "height": 90, "text": str(hero.get("value", "—")), "font_name": tfont, "font_size": 46, "bold": True, "font_color": prim, "align": "center"})
+        await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 70, "top": body_top + 170, "width": 296, "height": 60, "text": str(hero.get("label", "")), "font_name": bfont, "font_size": 15, "font_color": muted, "align": "center"})
+        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 410, "top": body_top, "width": 502, "height": body_h, "fill_color": surf, "line_visible": True, "line_color": acc, "line_weight": 1.0, "corner_radius": 0.06})
+        txt = "\n\n".join(f"• {b}" for b in bullets[:4]) or "• Core insight"
+        await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 434, "top": body_top + 28, "width": 454, "height": body_h - 56, "text": txt, "font_name": bfont, "font_size": 16, "font_color": fg})
+        return
 
     # Optional KPI strip across top if present
     if kpis and isinstance(kpis, list) and len(kpis) >= 2 and not chart and not table:
@@ -109,23 +129,31 @@ async def _add_content_slide(s: ClientSession, idx: int, sl: Dict[str, Any], des
         card_w = (864 - (n_k - 1) * 18) / n_k
         for k_i, kp in enumerate(kpis[:3]):
             kx = 48 + k_i * (card_w + 18)
-            await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": kx, "top": body_top, "width": card_w, "height": 95, "fill_color": surf, "line_visible": True, "line_color": prim, "line_weight": 1.2})
+            await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": kx, "top": body_top, "width": card_w, "height": 95, "fill_color": surf, "line_visible": True, "line_color": prim, "line_weight": 1.2, "corner_radius": 0.06})
             await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": kx + 14, "top": body_top + 10, "width": card_w - 28, "height": 38, "text": str(kp.get("value", "-")), "font_name": tfont, "font_size": 22, "bold": True, "font_color": prim})
             await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": kx + 14, "top": body_top + 52, "width": card_w - 28, "height": 32, "text": str(kp.get("label", "")), "font_name": bfont, "font_size": 11, "font_color": muted})
         body_top += 112
         body_h -= 112
 
     if chart and isinstance(chart, dict) and chart.get("categories") and chart.get("series"):
-        # Left card: takeaways; Right: native PowerPoint chart
-        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 48, "top": body_top, "width": 350, "height": body_h, "fill_color": surf, "line_visible": True, "line_color": prim, "line_weight": 1.0})
+        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 48, "top": body_top, "width": 350, "height": body_h, "fill_color": surf, "line_visible": True, "line_color": prim, "line_weight": 1.0, "corner_radius": 0.05})
         txt = "\n\n".join(f"• {b}" for b in bullets[:4]) or "• Key quantitative insights"
         await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 66, "top": body_top + 18, "width": 314, "height": body_h - 36, "text": txt, "font_name": bfont, "font_size": 14, "font_color": fg})
 
-        c_res = await call_ppt(s, "ppt_add_chart", {
-            "slide_index": idx,
-            "chart_type": chart.get("chart_type", "column"),
-            "left": 418, "top": body_top, "width": 494, "height": body_h,
-        })
+        # Place a clean light chart card behind native PowerPoint charts on dark themes so axis/title/legend text is always high-contrast
+        if design.get("is_dark", True):
+            await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 418, "top": body_top, "width": 494, "height": body_h, "fill_color": "#F8FAFC", "line_visible": True, "line_color": prim, "line_weight": 1.0, "corner_radius": 0.05})
+            c_res = await call_ppt(s, "ppt_add_chart", {
+                "slide_index": idx,
+                "chart_type": chart.get("chart_type", "column"),
+                "left": 428, "top": body_top + 10, "width": 474, "height": body_h - 20,
+            })
+        else:
+            c_res = await call_ppt(s, "ppt_add_chart", {
+                "slide_index": idx,
+                "chart_type": chart.get("chart_type", "column"),
+                "left": 418, "top": body_top, "width": 494, "height": body_h,
+            })
         c_name = c_res.get("shape_name") or c_res.get("shape_index") or 1
         await call_ppt(s, "ppt_set_chart_data", {
             "slide_index": idx,
@@ -152,29 +180,40 @@ async def _add_content_slide(s: ClientSession, idx: int, sl: Dict[str, Any], des
         if bullets:
             rem_top = body_top + t_h + 14
             rem_h = max(70, 500 - rem_top)
-            await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 48, "top": rem_top, "width": 864, "height": rem_h, "fill_color": surf, "line_visible": False})
+            await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 48, "top": rem_top, "width": 864, "height": rem_h, "fill_color": surf, "line_visible": False, "corner_radius": 0.04})
             await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 66, "top": rem_top + 10, "width": 828, "height": rem_h - 20, "text": "  |  ".join(bullets[:3]), "font_name": bfont, "font_size": 13, "font_color": fg})
+    elif vtype == "pyramid_funnel" and isinstance(dsteps, list) and len(dsteps) >= 2:
+        n_tiers = min(4, len(dsteps))
+        tier_h = 56
+        gap = 10
+        for ti, st in enumerate(dsteps[:n_tiers]):
+            w = 420 + ti * 130
+            lx = 48 + (864 - w) / 2
+            ty = body_top + ti * (tier_h + gap)
+            await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": lx, "top": ty, "width": w, "height": tier_h, "fill_color": surf, "line_visible": True, "line_color": prim if ti % 2 == 0 else acc, "line_weight": 1.5, "corner_radius": 0.08})
+            await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": lx + 14, "top": ty + 8, "width": w - 28, "height": tier_h - 16, "text": f"{st.get('step', 'Tier')}: {st.get('detail', '')}", "font_name": bfont, "font_size": 13, "bold": True, "font_color": fg, "align": "center", "vertical_anchor": "middle"})
     elif vtype in ("diagram_flow", "timeline_roadmap") and isinstance(dsteps, list) and len(dsteps) >= 2:
         n_s = min(4, len(dsteps))
-        step_w = (864 - (n_s - 1) * 20) / n_s
+        step_w = (864 - (n_s - 1) * 24) / n_s
         for si, st in enumerate(dsteps[:4]):
-            sx = 48 + si * (step_w + 20)
-            await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": sx, "top": body_top, "width": step_w, "height": 200, "fill_color": surf, "line_visible": True, "line_color": prim if si % 2 == 0 else acc, "line_weight": 1.5})
+            sx = 48 + si * (step_w + 24)
+            await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": sx, "top": body_top, "width": step_w, "height": 200, "fill_color": surf, "line_visible": True, "line_color": prim if si % 2 == 0 else acc, "line_weight": 1.5, "corner_radius": 0.06})
             await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": sx + 12, "top": body_top + 14, "width": step_w - 24, "height": 42, "text": f"{si+1}. {st.get('step', 'Stage')}", "font_name": tfont, "font_size": 14, "bold": True, "font_color": prim if si % 2 == 0 else acc})
             await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": sx + 12, "top": body_top + 62, "width": step_w - 24, "height": 124, "text": str(st.get("detail", "")), "font_name": bfont, "font_size": 12, "font_color": fg})
+            if si < n_s - 1:
+                await call_ppt(s, "ppt_add_line", {"slide_index": idx, "start_x": sx + step_w + 2, "start_y": body_top + 100, "end_x": sx + step_w + 22, "end_y": body_top + 100, "line_color": prim, "line_weight": 2.0})
         if bullets:
             await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 48, "top": body_top + 218, "width": 864, "height": 140, "text": "\n".join(f"• {b}" for b in bullets[:3]), "font_name": bfont, "font_size": 14, "font_color": fg})
     elif len(bullets) >= 4:
-        # Clean two-column cards to avoid dense single text walls
         mid = (len(bullets) + 1) // 2
         left_b = "\n\n".join(f"• {b}" for b in bullets[:mid])
         right_b = "\n\n".join(f"• {b}" for b in bullets[mid:])
-        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 48, "top": body_top, "width": 420, "height": body_h, "fill_color": surf, "line_visible": True, "line_color": prim, "line_weight": 1.0})
+        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 48, "top": body_top, "width": 420, "height": body_h, "fill_color": surf, "line_visible": True, "line_color": prim, "line_weight": 1.0, "corner_radius": 0.05})
         await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 68, "top": body_top + 20, "width": 380, "height": body_h - 40, "text": left_b, "font_name": bfont, "font_size": 15, "font_color": fg})
-        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 492, "top": body_top, "width": 420, "height": body_h, "fill_color": surf, "line_visible": True, "line_color": acc, "line_weight": 1.0})
+        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 492, "top": body_top, "width": 420, "height": body_h, "fill_color": surf, "line_visible": True, "line_color": acc, "line_weight": 1.0, "corner_radius": 0.05})
         await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 512, "top": body_top + 20, "width": 380, "height": body_h - 40, "text": right_b, "font_name": bfont, "font_size": 15, "font_color": fg})
     else:
-        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 48, "top": body_top, "width": 864, "height": body_h, "fill_color": surf, "line_visible": True, "line_color": prim, "line_weight": 1.0})
+        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 48, "top": body_top, "width": 864, "height": body_h, "fill_color": surf, "line_visible": True, "line_color": prim, "line_weight": 1.0, "corner_radius": 0.05})
         body = "\n\n".join(f"• {b}" for b in bullets) or "• Core synthesis"
         await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 70, "top": body_top + 22, "width": 820, "height": body_h - 44, "text": body, "font_name": bfont, "font_size": 16, "font_color": fg})
 

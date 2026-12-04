@@ -28,19 +28,58 @@ from presentations.ppt_mcp_runner import (
 
 
 async def _finalize_and_verify(s: ClientSession, out_pptx: str, out_pdf: str) -> Dict[str, Any]:
-    layout_qc: Dict[str, Any] = {}
+    layout_qc_before: Dict[str, Any] = {}
+    layout_qc_after: Dict[str, Any] = {}
     typo_qc: Dict[str, Any] = {}
+    repairs_attempted: List[str] = []
+
     try:
-        layout_qc = await call_ppt(s, "ppt_check_layout", {})
+        layout_qc_before = await call_ppt(s, "ppt_check_layout", {})
     except Exception as exc:
-        layout_qc = {"error": str(exc)}
+        layout_qc_before = {"error": str(exc)}
+
+    # Attempt automatic layout repair for any off-slide or overlapping shapes
+    for iss in (layout_qc_before.get("issues") or [])[:6]:
+        s_idx = iss.get("slide_index")
+        sh_name = iss.get("shape_name") or iss.get("shape")
+        kind = str(iss.get("type") or iss.get("issue") or "").lower()
+        if s_idx and sh_name and ("off" in kind or "overflow" in kind or "overlap" in kind):
+            try:
+                await call_ppt(s, "ppt_update_shape", {
+                    "slide_index": int(s_idx),
+                    "shape_name": str(sh_name),
+                    "dheight": -14,
+                    "dtop": -4,
+                })
+                repairs_attempted.append(f"Slide {s_idx} {sh_name}: nudged/resized to resolve {kind}")
+            except Exception:
+                pass
+
     try:
         typo_qc = await call_ppt(s, "ppt_check_typography", {"fix": True})
     except Exception as exc:
         typo_qc = {"error": str(exc)}
 
+    if repairs_attempted:
+        try:
+            layout_qc_after = await call_ppt(s, "ppt_check_layout", {})
+        except Exception as exc:
+            layout_qc_after = {"error": str(exc)}
+    else:
+        layout_qc_after = layout_qc_before
+
     await call_ppt(s, "ppt_save_presentation_as", {"file_path": out_pptx})
     await call_ppt(s, "ppt_export_pdf", {"file_path": out_pdf})
+
+    previews_dir = Path(out_pptx).parent / "previews"
+    previews_dir.mkdir(parents=True, exist_ok=True)
+    exported_pngs: List[str] = []
+    try:
+        await call_ppt(s, "ppt_export_images", {"output_dir": str(previews_dir), "format": "png"})
+        exported_pngs = sorted(str(p) for p in previews_dir.rglob("*.png") if p.stat().st_size > 1000)
+    except Exception:
+        exported_pngs = []
+
     saved_slides = await call_ppt(s, "ppt_list_slides", {})
     await call_ppt(s, "ppt_close_presentation", {"save_changes": False, "keep_powerpoint_open": True})
     await call_ppt(s, "ppt_open_presentation", {"file_path": out_pptx, "with_window": True})
@@ -48,8 +87,13 @@ async def _finalize_and_verify(s: ClientSession, out_pptx: str, out_pdf: str) ->
 
     return {
         "ok": True,
-        "layout_qc": layout_qc,
+        "layout_qc": layout_qc_after,
+        "layout_issues_before": layout_qc_before.get("total", 0),
+        "layout_issues_after": layout_qc_after.get("total", 0),
+        "repairs_attempted": repairs_attempted,
         "typography_qc": typo_qc,
+        "previews_dir": str(previews_dir),
+        "rendered_png_count": len(exported_pngs),
         "saved_slides": saved_slides,
         "reopened_slides": reopened_slides,
     }
@@ -116,6 +160,7 @@ async def _handle_edit_deck(s: ClientSession, payload: Dict[str, Any]) -> Dict[s
         pass
     await call_ppt(s, "ppt_open_presentation", {"file_path": pptx_path, "with_window": True})
     subprocess.run(["open", "-a", "/Applications/Microsoft PowerPoint.app", pptx_path], check=False)
+    await asyncio.sleep(0.8)
     try:
         await call_ppt(s, "ppt_activate_presentation", {"presentation_name": Path(pptx_path).name})
     except Exception:

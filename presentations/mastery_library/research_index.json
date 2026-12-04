@@ -1,0 +1,68 @@
+{
+  "version": "1.0",
+  "description": "Local Research Index of PowerPoint, Consulting, Swiss/Apple Design, Scientific Assertion-Evidence, and Data Visualization principles.",
+  "sources": [
+    {
+      "id": "ms_ooxml_masters",
+      "title": "Microsoft PowerPoint OOXML & Slide Master Architecture",
+      "url": "https://learn.microsoft.com/en-us/office/open-xml/presentation/working-with-presentations",
+      "key_concepts": ["Slide Master hierarchy", "OOXML shape trees", "Theme color mapping (clrMap)", "Font table & cross-platform compatibility"],
+      "practical_rules": [
+        "Enforce consistent margins, typography, and semantic color roles globally rather than ad-hoc per-slide styling.",
+        "Limit decks to at most two font families (display/heading + body) for clean cross-platform rendering."
+      ],
+      "categories": ["all", "powerpoint_technical", "typography", "color_theory"],
+      "license": "Educational reference principles; no proprietary templates copied."
+    },
+    {
+      "id": "mckinsey_pyramid_action_titles",
+      "title": "Pyramid Principle, MECE & Action Titles in Strategy Consulting",
+      "url": "https://www.theanalystacademy.com/pyramid-principle/",
+      "key_concepts": ["Answer-first Pyramid Principle", "MECE structuring", "Full-sentence Action Titles", "So-What horizontal story"],
+      "practical_rules": [
+        "Every slide title must be an assertion/action title communicating the takeaway, never a mere topic label.",
+        "Reading all slide titles sequentially should tell the complete logical story.",
+        "Group supporting points into 3-4 MECE pillars backed by quantitative evidence."
+      ],
+      "categories": ["business_strategy", "executive_communication", "investor_pitch", "financial_analysis"],
+      "license": "Publicly documented communication methodology."
+    },
+    {
+      "id": "swiss_apple_minimalism",
+      "title": "Swiss International Typographic Style & Apple Keynote Minimalism",
+      "url": "https://www.envato.com/blog/minimalist-presentation-design/",
+      "key_concepts": ["12-column grid discipline", "60/40 negative space rule", "Scale contrast (big numbers)", "One core idea per slide"],
+      "practical_rules": [
+        "Preserve generous outer margins (48-60pt on 960x540pt canvas) and internal card padding.",
+        "Use massive typographic scale contrast for hero metrics (e.g. 36-48pt numbers vs 11-12pt labels).",
+        "Avoid cramming multiple unrelated ideas onto one slide."
+      ],
+      "categories": ["product_launch", "technology_overview", "investor_pitch", "layout_composition"],
+      "license": "Public design principles."
+    },
+    {
+      "id": "assertion_evidence_science",
+      "title": "Assertion-Evidence (A-E) Model for Scientific & Technical Slides",
+      "url": "https://www.assertion-evidence.com/",
+      "key_concepts": ["Dual-coding theory", "Sentence headline assertion", "Visual proof body", "WCAG >= 4.5:1 contrast & color-blind safety"],
+      "practical_rules": [
+        "Replace bullet walls on technical/scientific slides with a clear visual (diagram, chart, or structured table) plus concise callouts.",
+        "Never rely solely on red vs green; pair distinct hues with clear labels and minimum 14pt body / 18-24pt headings."
+      ],
+      "categories": ["academic_technical", "scientific_research", "accessibility", "data_visualization"],
+      "license": "Academic open educational principles."
+    },
+    {
+      "id": "crap_60_30_10",
+      "title": "C.R.A.P. Visual Design & 60-30-10 Color Rule",
+      "url": "https://www.presentationload.com/blog/design-principles-for-presentations/",
+      "key_concepts": ["Contrast", "Repetition", "Alignment", "Proximity", "60% dominant / 30% structural / 10% accent"],
+      "practical_rules": [
+        "Allocate 60% to neutral background, 30% to cards/surfaces, and 10% strictly to primary/accent focal points.",
+        "Strip chart junk (heavy gridlines, 3D effects, redundant borders) and highlight the single series/bar that proves the title."
+      ],
+      "categories": ["all", "color_theory", "charts_dashboards", "slide_design"],
+      "license": "Standard graphic design principles."
+    }
+  ]
+}
