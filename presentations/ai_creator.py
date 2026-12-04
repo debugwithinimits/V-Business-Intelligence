@@ -273,7 +273,7 @@ def generate_slides_content(
     )
 
     generated: List[Dict[str, Any]] = []
-    batch_size = 3
+    batch_size = 5 if len(outline) <= 5 else 3
     for start in range(0, len(outline), batch_size):
         batch = outline[start : start + batch_size]
         system = (
@@ -346,6 +346,13 @@ def _sanitize_chart(chart: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]
     n = min(len(cats), *(len(s["values"]) for s in series_out))
     if n < 2:
         return None
+    # Prevent incompatible scales (e.g. $70M revenue vs 80% margin) from flattening series on one axis
+    maxes = [max((abs(v) for v in s["values"][:n]), default=0.0) for s in series_out]
+    top_max = max(maxes, default=0.0)
+    if top_max > 0:
+        same_scale = [s for s, m in zip(series_out, maxes) if m >= 0.01 * top_max]
+        if same_scale:
+            series_out = same_scale
     ctype = str(chart.get("chart_type") or "column").lower()
     if ctype not in ("column", "bar", "line", "pie", "doughnut"):
         ctype = "column"
@@ -384,9 +391,19 @@ def validate_and_repair_slides(
     """Stage 6: Deterministic + local LLM quality control and auto-repair."""
     repairs: List[str] = []
     seen_titles: set[str] = set()
+    alt_types = ("kpi_strip", "chart_analysis", "comparison_table", "diagram_flow", "two_column_cards", "timeline_roadmap")
+    prev_vtype = ""
 
     for s in slides:
         idx = s["slide_index"]
+        # Prevent consecutive layout repetition on content slides
+        if idx > 1:
+            vt = str(s.get("visual_type") or "two_column_cards")
+            if vt == prev_vtype:
+                vt = alt_types[(alt_types.index(vt) + 1) % len(alt_types)] if vt in alt_types else "two_column_cards"
+                s["visual_type"] = vt
+                repairs.append(f"Slide {idx}: diversified consecutive visual_type to {vt}")
+            prev_vtype = vt
         # Prevent duplicate titles
         title = s.get("title") or f"Slide {idx}"
         if title.lower() in seen_titles and idx > 1:
@@ -395,12 +412,10 @@ def validate_and_repair_slides(
         seen_titles.add(title.lower())
         s["title"] = title[:85]
 
-        # Ensure non-empty body for content slides
-        if idx > 1 and not s.get("bullets") and not s.get("kpis") and not s.get("diagram_steps"):
+        # Ensure non-empty body for content slides (without injecting generic boilerplate)
+        if idx > 1 and not s.get("bullets") and not s.get("kpis") and not s.get("diagram_steps") and not s.get("table") and not s.get("chart"):
             s["bullets"] = [
-                s.get("subtitle") or f"Core perspective on {title}",
-                "Grounded in local analysis and structured presentation logic",
-                "Actionable next step for target stakeholders",
+                s.get("subtitle") or f"Core takeaway for {title}",
             ]
             repairs.append(f"Slide {idx}: populated empty slide body")
 

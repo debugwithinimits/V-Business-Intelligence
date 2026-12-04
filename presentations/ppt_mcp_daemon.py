@@ -99,12 +99,66 @@ async def _finalize_and_verify(s: ClientSession, out_pptx: str, out_pdf: str) ->
     }
 
 
-async def _clear_slide_shapes(s: ClientSession, slide_index: int) -> None:
+async def _focus_exact_presentation(s: ClientSession, pptx_path: str) -> str:
+    """Locate, open/activate, bring to front, and verify the exact PowerPoint presentation before editing."""
+    target = Path(pptx_path).resolve()
+    if not target.is_file():
+        raise FileNotFoundError(f"Target PowerPoint file does not exist: {target}")
+    target_name = target.name
+
+    await call_ppt(s, "ppt_connect", {"visible": True})
+    listed = await call_ppt(s, "ppt_list_presentations", {})
+    open_list = listed.get("presentations") or []
+
+    matched_name = None
+    for pres in open_list:
+        pname = str(pres.get("name") or "")
+        ppath = str(pres.get("full_name") or pres.get("path") or "")
+        if ppath and Path(ppath).resolve() == target:
+            matched_name = pname
+            break
+        if pname == target_name:
+            matched_name = pname
+            break
+
+    if not matched_name:
+        await call_ppt(s, "ppt_open_presentation", {"file_path": str(target), "with_window": True})
+        matched_name = target_name
+
+    await call_ppt(s, "ppt_activate_presentation", {"presentation_name": matched_name})
+    # Bring exact window to front on macOS (required by ppt_add_chart)
+    subprocess.run(["open", "-a", "/Applications/Microsoft PowerPoint.app", str(target)], check=False)
+    subprocess.run([
+        "osascript", "-e",
+        f'tell application "Microsoft PowerPoint" to activate\n'
+        f'tell application "Microsoft PowerPoint"\n'
+        f'  repeat with w in document windows\n'
+        f'    if name of w contains "{target.stem[:24]}" then\n'
+        f'      set index of w to 1\n'
+        f'      exit repeat\n'
+        f'    end if\n'
+        f'  end repeat\n'
+        f'end tell'
+    ], check=False)
+    await asyncio.sleep(0.5)
+
+    win = await call_ppt(s, "ppt_get_active_window", {})
+    active_pres = str(win.get("presentation_name") or win.get("caption") or "")
+    if target.stem[:20] not in active_pres and target_name not in active_pres:
+        raise RuntimeError(
+            f"Multi-window targeting check failed: requested '{target_name}', but PowerPoint front window is '{active_pres}'."
+        )
+    return matched_name
+
+
+async def _clear_slide_shapes(s: ClientSession, slide_index: int, keep_title_placeholder: bool = False) -> None:
     info = await call_ppt(s, "ppt_list_shapes", {"slide_index": slide_index})
     shapes = info.get("shapes") or []
     # Delete by name in reverse order so indices never interfere
     for sh in reversed(shapes):
         name = sh.get("name")
+        if keep_title_placeholder and name and "title" in str(name).lower() and "1" in str(name):
+            continue
         if name:
             try:
                 await call_ppt(s, "ppt_delete_shape", {"slide_index": slide_index, "shape_name": name})
@@ -120,10 +174,24 @@ async def _handle_build_deck(s: ClientSession, payload: Dict[str, Any]) -> Dict[
     slides = spec.get("slides", [])
 
     await call_ppt(s, "ppt_connect", {"visible": True})
-    await call_ppt(s, "ppt_create_presentation", {"preset": "16:9"})
+    pres_res = await call_ppt(s, "ppt_create_presentation", {"preset": "16:9"})
+    pres_name = str(pres_res.get("name") or "")
+    # Bring Microsoft PowerPoint to front so the newly created presentation is the front window
+    subprocess.run(["osascript", "-e", 'tell application "Microsoft PowerPoint" to activate'], check=False)
+    await asyncio.sleep(0.6)
+    if pres_name:
+        try:
+            await call_ppt(s, "ppt_activate_presentation", {"presentation_name": pres_name})
+        except Exception:
+            pass
+    try:
+        await call_ppt(s, "ppt_set_window_state", {"window_state": "normal"})
+    except Exception:
+        pass
 
     for idx, sl in enumerate(slides, start=1):
-        await call_ppt(s, "ppt_add_slide", {"layout_name": "blank"})
+        layout_choice = "blank" if (idx == 1 or sl.get("visual_type") == "section_divider") else "title_only"
+        await call_ppt(s, "ppt_add_slide", {"layout_name": layout_choice})
         if idx == 1:
             await _add_cover_slide(s, sl, design, spec.get("title", ""), spec.get("subtitle", ""))
         else:
@@ -153,18 +221,7 @@ async def _handle_edit_deck(s: ClientSession, payload: Dict[str, Any]) -> Dict[s
     design = spec.get("design") or {}
     slides: List[Dict[str, Any]] = spec.get("slides", [])
 
-    await call_ppt(s, "ppt_connect", {"visible": True})
-    try:
-        await call_ppt(s, "ppt_close_presentation", {"presentation_name": Path(pptx_path).name, "save_changes": False, "keep_powerpoint_open": True})
-    except Exception:
-        pass
-    await call_ppt(s, "ppt_open_presentation", {"file_path": pptx_path, "with_window": True})
-    subprocess.run(["open", "-a", "/Applications/Microsoft PowerPoint.app", pptx_path], check=False)
-    await asyncio.sleep(0.8)
-    try:
-        await call_ppt(s, "ppt_activate_presentation", {"presentation_name": Path(pptx_path).name})
-    except Exception:
-        pass
+    active_name = await _focus_exact_presentation(s, pptx_path)
 
     if op == "replace_fonts":
         new_title_font = payload.get("title_font", design.get("title_font", "Helvetica Neue"))
@@ -193,7 +250,7 @@ async def _handle_edit_deck(s: ClientSession, payload: Dict[str, Any]) -> Dict[s
                     except Exception:
                         pass
 
-    elif op in ("replace_slides", "change_palette", "apply_style"):
+    elif op in ("replace_slides", "change_palette", "apply_style", "modify_chart"):
         target_indices: List[int] = payload.get("slide_indices") or [s_obj["slide_index"] for s_obj in slides]
         by_idx = {int(s_obj["slide_index"]): s_obj for s_obj in slides}
         for idx in target_indices:
@@ -201,7 +258,8 @@ async def _handle_edit_deck(s: ClientSession, payload: Dict[str, Any]) -> Dict[s
             if not sl:
                 continue
             sl_design = sl.get("design_override") or design
-            await _clear_slide_shapes(s, int(idx))
+            keep_ph = int(idx) > 1 and sl.get("visual_type") != "section_divider"
+            await _clear_slide_shapes(s, int(idx), keep_title_placeholder=keep_ph)
             try:
                 await call_ppt(s, "ppt_goto_slide", {"slide_index": int(idx)})
             except Exception:
@@ -217,7 +275,7 @@ async def _handle_edit_deck(s: ClientSession, payload: Dict[str, Any]) -> Dict[s
         new_slides: List[Dict[str, Any]] = payload.get("new_slides") or []
         for sl in new_slides:
             idx = int(sl["slide_index"])
-            await call_ppt(s, "ppt_add_slide", {"layout_name": "blank"})
+            await call_ppt(s, "ppt_add_slide", {"layout_name": "title_only"})
             sl_design = sl.get("design_override") or design
             await _add_content_slide(s, idx, sl, sl_design)
             if sl.get("notes"):
@@ -228,7 +286,9 @@ async def _handle_edit_deck(s: ClientSession, payload: Dict[str, Any]) -> Dict[s
             if int(idx) > 1:
                 await call_ppt(s, "ppt_delete_slide", {"slide_index": int(idx)})
 
-    return await _finalize_and_verify(s, pptx_path, pdf_path)
+    res = await _finalize_and_verify(s, pptx_path, pdf_path)
+    res["targeted_presentation"] = active_name
+    return res
 
 
 async def daemon_loop() -> None:
@@ -283,6 +343,10 @@ async def daemon_loop() -> None:
                             pass
                         listed = await call_ppt(s, "ppt_list_slides", {})
                         sys.stdout.write(json.dumps({"ok": True, "reopened_slides": listed}) + "\n")
+                        sys.stdout.flush()
+                    elif action == "close_all":
+                        subprocess.run(["osascript", "-e", 'tell application "Microsoft PowerPoint" to close every document window saving no'], check=False)
+                        sys.stdout.write(json.dumps({"ok": True}) + "\n")
                         sys.stdout.flush()
                     else:
                         sys.stdout.write(json.dumps({"ok": False, "error": f"Unknown action: {action}"}) + "\n")

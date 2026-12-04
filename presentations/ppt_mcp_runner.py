@@ -96,10 +96,26 @@ async def _add_content_slide(s: ClientSession, idx: int, sl: Dict[str, Any], des
         return
 
     await call_ppt(s, "ppt_set_slide_background", {"slide_index": idx, "fill_type": "solid", "color": bg})
-    await call_ppt(s, "ppt_add_textbox", {
-        "slide_index": idx, "left": 48, "top": 22, "width": 864, "height": 50,
-        "text": sl.get("title", f"Slide {idx}"), "font_name": tfont, "font_size": 22, "bold": True, "font_color": fg,
-    })
+    # Use native Title placeholder when slide uses Title Only layout (accessibility + outline support)
+    title_text = sl.get("title", f"Slide {idx}")
+    used_placeholder = False
+    try:
+        ph = await call_ppt(s, "ppt_list_placeholders", {"slide_index": idx})
+        for p in ph.get("placeholders") or []:
+            if p.get("type") == 1 or "title" in str(p.get("name", "")).lower():
+                pname = p["name"]
+                await call_ppt(s, "ppt_set_text", {"slide_index": idx, "shape_name_or_index": pname, "text": title_text})
+                await call_ppt(s, "ppt_update_shape", {"slide_index": idx, "shape_name": pname, "left": 48, "top": 18, "width": 864, "height": 54})
+                await call_ppt(s, "ppt_format_text", {"slide_index": idx, "shape_name_or_index": pname, "font_name": tfont, "font_size": 22, "bold": True, "color": fg})
+                used_placeholder = True
+                break
+    except Exception:
+        used_placeholder = False
+    if not used_placeholder:
+        await call_ppt(s, "ppt_add_textbox", {
+            "slide_index": idx, "left": 48, "top": 22, "width": 864, "height": 50,
+            "text": title_text, "font_name": tfont, "font_size": 22, "bold": True, "font_color": fg,
+        })
     await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rectangle", "left": 48, "top": 76, "width": 864, "height": 3, "fill_color": prim, "line_visible": False})
 
     sub = sl.get("subtitle", "")
@@ -212,10 +228,11 @@ async def _add_content_slide(s: ClientSession, idx: int, sl: Dict[str, Any], des
         await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 68, "top": body_top + 20, "width": 380, "height": body_h - 40, "text": left_b, "font_name": bfont, "font_size": 15, "font_color": fg})
         await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 492, "top": body_top, "width": 420, "height": body_h, "fill_color": surf, "line_visible": True, "line_color": acc, "line_weight": 1.0, "corner_radius": 0.05})
         await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 512, "top": body_top + 20, "width": 380, "height": body_h - 40, "text": right_b, "font_name": bfont, "font_size": 15, "font_color": fg})
-    else:
-        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 48, "top": body_top, "width": 864, "height": body_h, "fill_color": surf, "line_visible": True, "line_color": prim, "line_weight": 1.0, "corner_radius": 0.05})
-        body = "\n\n".join(f"• {b}" for b in bullets) or "• Core synthesis"
-        await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 70, "top": body_top + 22, "width": 820, "height": body_h - 44, "text": body, "font_name": bfont, "font_size": 16, "font_color": fg})
+    elif bullets:
+        card_h = max(180, min(body_h, 68 + len(bullets) * 58))
+        await call_ppt(s, "ppt_add_shape", {"slide_index": idx, "shape_type": "rounded_rectangle", "left": 48, "top": body_top, "width": 864, "height": card_h, "fill_color": surf, "line_visible": True, "line_color": prim, "line_weight": 1.0, "corner_radius": 0.05})
+        body = "\n\n".join(f"• {b}" for b in bullets)
+        await call_ppt(s, "ppt_add_textbox", {"slide_index": idx, "left": 70, "top": body_top + 22, "width": 820, "height": card_h - 44, "text": body, "font_name": bfont, "font_size": 16, "font_color": fg})
 
 
 async def run_deck_build(payload: Dict[str, Any]) -> None:

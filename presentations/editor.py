@@ -62,7 +62,7 @@ def _understand_edit_intent(instruction: str, spec: Dict[str, Any]) -> Dict[str,
     system = (
         "You are a PowerPoint editing intent parser. Given an existing presentation outline and a user edit request, "
         "return ONLY valid JSON with keys: action, slide_indices, target_description, count. "
-        "action MUST be one of: change_palette, change_fonts, apply_style, redesign_slides, add_slides, delete_slides, condense_text. "
+        "action MUST be one of: change_palette, change_fonts, apply_style, modify_chart, redesign_slides, add_slides, delete_slides, condense_text. "
         "slide_indices is a list of 1-based slide numbers affected (empty list [] means whole deck). "
         "count is integer (for add_slides, default 1)."
     )
@@ -265,6 +265,16 @@ def apply_conversational_edit(
         spec["slides"] = keep
         daemon_payload["op"] = "delete_slides"
         daemon_payload["slide_indices"] = indices
+
+    elif action == "modify_chart":
+        chart_indices = indices or [s["slide_index"] for s in slides if s.get("chart")][:1]
+        if not chart_indices:
+            raise ValueError("No chart slide found to modify.")
+        updated = _rewrite_slides_with_ollama(instruction, spec, chart_indices)
+        u_map = {int(u["slide_index"]): u for u in updated}
+        spec["slides"] = [u_map.get(int(s["slide_index"]), s) for s in slides]
+        daemon_payload["op"] = "modify_chart"
+        daemon_payload["slide_indices"] = chart_indices
 
     else:
         # redesign_slides or condense_text
