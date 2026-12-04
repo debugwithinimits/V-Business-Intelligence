@@ -1,4 +1,4 @@
-"""Local Visual Asset Library (offline charts, diagrams, textures & Presentation Universe)."""
+"""Local Offline Visual Asset Library (SVG Icons, Geometric Backgrounds, Diagrams & Charts)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -9,7 +9,45 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-ASSET_LICENSE = "VBI-Local-Generated (Commercial & Offline Permitted)"
+ASSET_LICENSE = "VBI-Local-Generated (100% Offline, Commercial & Educational Permitted)"
+
+LOCAL_SVG_ICONS: Dict[str, str] = {
+    "growth": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M8 52h48M14 44l14-14 10 8 16-20" fill="none" stroke="{color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 18h10v10" fill="none" stroke="{color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "circuit": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="18" y="18" width="28" height="28" rx="4" fill="none" stroke="{color}" stroke-width="4"/><path d="M32 6v12M32 46v12M6 32h12M46 32h12" stroke="{color}" stroke-width="4" stroke-linecap="round"/></svg>',
+    "leaf": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M52 12C28 12 14 26 14 50c24 0 38-14 38-38z" fill="none" stroke="{color}" stroke-width="4" stroke-linejoin="round"/><path d="M14 50L38 26" stroke="{color}" stroke-width="4" stroke-linecap="round"/></svg>',
+    "shield": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 6l22 8v16c0 14-9 24-22 28C19 54 10 44 10 30V14l22-8z" fill="none" stroke="{color}" stroke-width="4" stroke-linejoin="round"/></svg>',
+    "target": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="none" stroke="{color}" stroke-width="4"/><circle cx="32" cy="32" r="14" fill="none" stroke="{color}" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="{color}"/></svg>',
+    "layers": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><polygon points="32,8 56,20 32,32 8,20" fill="none" stroke="{color}" stroke-width="4" stroke-linejoin="round"/><polyline points="8,32 32,44 56,32" fill="none" stroke="{color}" stroke-width="4" stroke-linejoin="round"/><polyline points="8,44 32,56 56,44" fill="none" stroke="{color}" stroke-width="4" stroke-linejoin="round"/></svg>',
+    "globe": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="none" stroke="{color}" stroke-width="4"/><ellipse cx="32" cy="32" rx="11" ry="24" fill="none" stroke="{color}" stroke-width="3"/><line x1="8" y1="32" x2="56" y2="32" stroke="{color}" stroke-width="3"/></svg>',
+    "chart": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="10" y="34" width="10" height="20" fill="{color}"/><rect x="27" y="22" width="10" height="32" fill="{color}"/><rect x="44" y="10" width="10" height="44" fill="{color}"/></svg>',
+}
+
+CHART_STYLES_CATALOG: List[str] = [
+    "column_growth", "bar_comparison", "line_trend", "pie_share",
+    "doughnut_mix", "stacked_column", "waterfall_bridge", "kpi_spark",
+]
+
+DIAGRAM_TYPES_CATALOG: List[str] = [
+    "four_stage_process", "pyramid_funnel", "timeline_roadmap",
+    "two_column_comparison", "architecture_stack", "circular_flywheel",
+]
+
+
+def asset_catalog_stats() -> Dict[str, Any]:
+    return {
+        "svg_icons": len(LOCAL_SVG_ICONS),
+        "chart_styles": len(CHART_STYLES_CATALOG),
+        "diagram_types": len(DIAGRAM_TYPES_CATALOG),
+        "license": ASSET_LICENSE,
+    }
+
+
+def save_local_svg_icon(out_dir: Path, icon_name: str, color_hex: str = "#10B981") -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tmpl = LOCAL_SVG_ICONS.get(icon_name, LOCAL_SVG_ICONS["growth"])
+    svg_path = out_dir / f"icon_{icon_name}.svg"
+    svg_path.write_text(tmpl.format(color=color_hex), encoding="utf-8")
+    return svg_path
 
 
 def generate_local_diagram_asset(

@@ -98,3 +98,23 @@ def test_template_library_internal_views_and_catalog() -> None:
     r = client.get("/api/presentations/templates")
     assert r.status_code == 200
     assert len(r.json()["templates"]) >= 15
+
+
+def test_airgap_design_systems_layouts_and_assets(tmp_path) -> None:
+    from presentations.design_systems import DESIGN_SYSTEMS, select_context_aware_design_system
+    from presentations.layout_catalog import LAYOUT_CATALOG
+    from presentations.asset_library import asset_catalog_stats, save_local_svg_icon
+
+    assert 30 <= len(DESIGN_SYSTEMS) <= 50
+    assert len(LAYOUT_CATALOG) >= 100
+    stats = asset_catalog_stats()
+    assert stats["svg_icons"] >= 8
+    assert stats["chart_styles"] >= 8
+    assert stats["diagram_types"] >= 6
+
+    svg = save_local_svg_icon(tmp_path, "growth", "#10B981")
+    assert svg.exists() and "<svg" in svg.read_text()
+
+    d1 = select_context_aware_design_system("AI Seed Pitch", "investor_pitch", "VCs", "Raise Seed", "medium", 10)
+    d2 = select_context_aware_design_system("Quantum Lecture", "academic_technical", "Students", "Teach", "high", 8)
+    assert d1["id"] != d2["id"]

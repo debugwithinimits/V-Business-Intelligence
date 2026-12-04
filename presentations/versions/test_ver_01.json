@@ -492,5 +492,43 @@
         }
       ]
     }
+  },
+  {
+    "version": 14,
+    "note": "Switched to Swiss Alabaster",
+    "saved_at": "2026-12-04T12:18:18.201985+00:00",
+    "spec": {
+      "deck_id": "test_ver_01",
+      "title": "Theme Switch Test",
+      "subtitle": "Validation",
+      "theme_id": "swiss_alabaster",
+      "slides": [
+        {
+          "title": "Problem",
+          "bullets": [
+            "High cost (Working Assumption)"
+          ],
+          "notes": "Speaker note 1"
+        },
+        {
+          "title": "Revenue (INR)",
+          "bullets": [
+            "INR 50L (Verified Engine)"
+          ],
+          "chart": {
+            "title": "Rev (INR Lakhs)",
+            "unit": "INR Lakhs",
+            "labels": [
+              "Q1",
+              "Q2"
+            ],
+            "values": [
+              10,
+              25
+            ]
+          }
+        }
+      ]
+    }
   }
 ]

@@ -11,6 +11,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from core.config import settings
 from core.database import db
 from inference.ollama_client import OllamaOfflineError, ollama_client
+from presentations.design_systems import select_context_aware_design_system
 from presentations.mastery_rag import retrieve_mastery_guidance
 from presentations.ppt_mcp_client import (
     PowerPointMCPError,
@@ -170,44 +171,16 @@ def select_design_identity(brief: Dict[str, Any], template_id: Optional[str] = N
                 "is_dark": bool(d.get("is_dark", False)),
                 "chart_palette": d.get("chart_palette", ["#0F3D6E", "#0284C7"]),
             }
-    cat = brief.get("category", "business_strategy")
-    skill = get_skill(cat)
-    candidates = skill.preferred_theme_ids or ["obsidian_emerald", "swiss_alabaster", "mckinsey_navy"]
-
-    # Deterministic variation by title hash so different topics in the same category still vary
-    title_text = (brief.get("title", "") + " " + brief.get("audience", "")).lower()
-    if any(k in title_text for k in ("quantum", "semiconductor", "chip", "ai", "cyber", "cloud")):
-        if "cobalt_venture" in candidates:
-            theme_id = "cobalt_venture"
-        else:
-            theme_id = candidates[0]
-    elif any(k in title_text for k in ("sustainab", "e-waste", "climate", "green", "esg", "campus")):
-        theme_id = "bcg_forest" if "bcg_forest" in candidates else candidates[0]
-    else:
-        idx = sum(ord(c) for c in brief.get("title", "vbi")) % len(candidates)
-        theme_id = candidates[idx]
-
-    theme = THEME_BY_ID.get(theme_id) or THEME_BY_ID["obsidian_emerald"]
-    styled = resolve_visual_style(f"{cat} {brief.get('title', '')}")
-    return {
-        "theme_id": theme.id,
-        "theme_name": theme.name,
-        "style_id": styled.get("style_id"),
-        "style_name": styled.get("style_name"),
-        "visual_system": theme.visual_system,
-        "bg_hex": theme.bg_hex,
-        "surface_hex": theme.surface_hex,
-        "primary_hex": theme.primary_hex,
-        "accent_hex": theme.accent_hex,
-        "text_hex": theme.text_hex,
-        "muted_hex": theme.muted_hex,
-        "title_font": styled.get("title_font", theme.title_font),
-        "body_font": styled.get("body_font", theme.body_font),
-        "cover_style": theme.cover_style,
-        "header_style": theme.header_style,
-        "is_dark": theme.is_dark,
-        "chart_palette": list(theme.chart_palette),
-    }
+    depth = str(brief.get("depth") or "executive").lower()
+    density = "high" if "analytical" in depth or brief.get("category") in ("financial_analysis", "scientific_research") else ("low" if brief.get("slide_count", 8) <= 6 else "medium")
+    return select_context_aware_design_system(
+        topic=brief.get("title", ""),
+        category=brief.get("category", "business_strategy"),
+        audience=brief.get("audience", ""),
+        purpose=brief.get("purpose", ""),
+        data_density=density,
+        slide_count=int(brief.get("slide_count", 8)),
+    )
 
 
 def plan_outline(prompt: str, brief: Dict[str, Any], vault_hits: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
