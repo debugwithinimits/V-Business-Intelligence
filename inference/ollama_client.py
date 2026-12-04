@@ -81,6 +81,8 @@ class OllamaClient:
         temperature: float = 0.3,
         json_mode: bool = False,
         think: bool = False,
+        timeout_seconds: Optional[float] = None,
+        max_tokens: Optional[int] = None,
     ) -> Dict[str, Any]:
         target_model = model or settings.DEFAULT_MODEL
         self._ensure_single_model_loaded(target_model)
@@ -89,23 +91,28 @@ class OllamaClient:
             raise OllamaOfflineError(f"Resource check failed: {msg}")
         ctx = min(num_ctx or settings.DEFAULT_NUM_CTX, settings.MAX_NUM_CTX)
 
+        options: Dict[str, Any] = {
+            "num_ctx": ctx,
+            "temperature": temperature,
+        }
+        if max_tokens is not None:
+            options["num_predict"] = max_tokens
+
         payload: Dict[str, Any] = {
             "model": target_model,
             "prompt": prompt,
             "stream": False,
             "think": think,
-            "options": {
-                "num_ctx": ctx,
-                "temperature": temperature,
-            },
+            "options": options,
         }
         if system:
             payload["system"] = system
         if json_mode:
             payload["format"] = "json"
 
+        timeout = timeout_seconds if timeout_seconds is not None else settings.OLLAMA_TIMEOUT_SECONDS
         try:
-            with httpx.Client(timeout=settings.OLLAMA_TIMEOUT_SECONDS) as client:
+            with httpx.Client(timeout=timeout) as client:
                 resp = client.post(f"{self.base_url}/api/generate", json=payload)
                 if resp.status_code == 500 and json_mode:
                     payload.pop("format", None)

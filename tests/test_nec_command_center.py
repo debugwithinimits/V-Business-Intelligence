@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import time
+import pytest
 from fastapi.testclient import TestClient
 
 import nec.storage as nec_storage
@@ -13,6 +15,7 @@ from nec.command_center import (
     evaluate_submission_with_judge,
     generate_surprise_twist,
     get_performance_dashboard,
+    get_persisted_rotation_step,
     ingest_nec_knowledge,
     run_ecell_operations_plan,
     run_finals_simulation,
@@ -161,3 +164,41 @@ def test_command_center_api_endpoints(tmp_path: Path, monkeypatch) -> None:
     body = r_over.json()
     assert len(body["members"]) == 16
     assert body["dashboard"]["attempts_count"] >= 1
+    assert body["rotation_step"] == 2
+    assert body["role_assignments"]["rotation_step"] == 2
+
+    # Repeated overview or non-incrementing rotate must NOT skip rotation steps
+    r_over_2 = client.get("/api/nec/command-center/overview")
+    assert r_over_2.json()["rotation_step"] == 2
+
+    r_rot_inc = client.post("/api/nec/command-center/team/rotate", json={"increment": True})
+    assert r_rot_inc.status_code == 200
+    assert r_rot_inc.json()["rotation_step"] == 3
+    assert get_persisted_rotation_step() == 3
+
+
+def test_restriction_modes_transparency_metadata() -> None:
+    assert RESTRICTION_MODES["no_device_pen_paper"]["enforcement_type"] == "procedural + post_submission_ai_only"
+    assert any("procedural" in p.lower() for p in RESTRICTION_MODES["no_device_pen_paper"]["procedural_controls"])
+    assert RESTRICTION_MODES["no_ai_no_internet"]["ai_allowed"] is False
+    assert any("procedural" in p.lower() for p in RESTRICTION_MODES["no_ai_no_internet"]["procedural_controls"])
+    assert RESTRICTION_MODES["offline_vbi_allowed"]["ai_allowed"] is True
+    assert len(RESTRICTION_MODES["offline_vbi_allowed"]["permitted_tools"]) >= 3
+
+
+@pytest.mark.slow_llm
+def test_nec_command_center_real_qwen_judge(tmp_path: Path, monkeypatch) -> None:
+    _use_isolated_nec_db(tmp_path, monkeypatch)
+    t0 = time.perf_counter()
+    res = evaluate_submission_with_judge(
+        module="ace_the_case",
+        scenario_title="Real Qwen Judge Acceptance",
+        scenario_prompt="Improve campus delivery unit economics by 20% in 60 days.",
+        submission_text="1. Raise AOV to INR 240 via bundles, batch 3 orders/rider cutting delivery cost to INR 18. 2. CAC INR 110, LTV INR 1400. 3. Contingency: 2 backup riders.",
+        restriction_mode="no_ai_no_internet",
+        use_llm=True,
+    )
+    elapsed = round(time.perf_counter() - t0, 2)
+    assert res["overall_score"] > 0
+    assert len(res["follow_up_questions"]) >= 2
+    assert elapsed < 90.0

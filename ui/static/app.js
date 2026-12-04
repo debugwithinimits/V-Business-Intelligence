@@ -921,17 +921,37 @@ async function loadNecCommandCenter() {
       .join("");
     modesSel.innerHTML = modeOpts;
     finalsSel.innerHTML = modeOpts;
+    onNecRestrictionModeChange("necCcRestrictionMode", "necCcRestrictionBanner");
+    onNecRestrictionModeChange("necFinalsMode", "necFinalsRestrictionBanner");
 
     const roles = necCcOverview.roles_catalog || [];
     const roleOpts = roles.map((r) => `<option value="${r}">${r}</option>`).join("");
     pRoleSel.innerHTML = roleOpts;
     bRoleSel.innerHTML = roleOpts;
 
-    renderNecTeamTable(necCcOverview.members || [], null);
+    necRotationStep = Number(necCcOverview.rotation_step || 0);
+    const roleInfo = necCcOverview.role_assignments || null;
+    const teamRows = (roleInfo && roleInfo.assignments && roleInfo.assignments.length)
+      ? roleInfo.assignments
+      : (necCcOverview.members || []);
+    renderNecTeamTable(teamRows, roleInfo);
     renderNecDashboardAndVault(necCcOverview.dashboard || {}, necCcOverview.vault_entries || []);
   } catch (e) {
     console.warn("NEC Command Center load failed:", e);
   }
+}
+
+function onNecRestrictionModeChange(selectId, bannerId) {
+  if (!necCcOverview) return;
+  const sel = document.getElementById(selectId);
+  const banner = document.getElementById(bannerId);
+  if (!sel || !banner) return;
+  const mode = (necCcOverview.restriction_modes || {})[sel.value];
+  if (!mode) { banner.textContent = ""; return; }
+  const enforced = (mode.enforced_controls || []).join(" ");
+  const procedural = (mode.procedural_controls || []).join(" ");
+  const tools = (mode.permitted_tools || []).join(", ");
+  banner.innerHTML = `<strong>Enforcement (${mode.enforcement_type || "standard"}):</strong> ${enforced} ${procedural ? `<em>Procedural note:</em> ${procedural}` : ""} <strong>Permitted tools:</strong> ${tools}`;
 }
 
 function onNecArenaFormatChange() {
@@ -1067,14 +1087,24 @@ async function seedNecTeam(count) {
   renderNecTeamTable(res.members || [], null);
 }
 
+let necRotateInFlight = false;
 async function rotateNecTeam() {
-  necRotationStep += 1;
-  const res = await api("/api/nec/command-center/team/rotate", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ rotation_step: necRotationStep }),
-  });
-  renderNecTeamTable(res.assignments || [], res);
+  if (necRotateInFlight) return;
+  necRotateInFlight = true;
+  const btn = document.getElementById("necRotateRolesBtn");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await api("/api/nec/command-center/team/rotate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ increment: true }),
+    });
+    necRotationStep = Number(res.rotation_step || 0);
+    renderNecTeamTable(res.assignments || [], res);
+  } finally {
+    necRotateInFlight = false;
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function addNecTeamMember() {

@@ -379,13 +379,14 @@
                 </div>
                 <div>
                   <label>Restriction Mode</label>
-                  <select id="necCcRestrictionMode"></select>
+                  <select id="necCcRestrictionMode" onchange="onNecRestrictionModeChange('necCcRestrictionMode', 'necCcRestrictionBanner')"></select>
                 </div>
                 <div>
                   <label>Active Team Members (comma-separated IDs, optional)</label>
                   <input id="necCcMemberIds" type="text" placeholder="Leave blank for all active or e.g. mem_1,mem_2" />
                 </div>
               </div>
+              <p id="necCcRestrictionBanner" class="subtitle mt-8"></p>
               <p id="necCcArenaDisclaimer" class="subtitle mt-8"></p>
               <label class="mt-8">Scenario Prompt</label>
               <textarea id="necCcScenarioPrompt" rows="3" placeholder="Select an Arena format or enter a case / surprise challenge prompt..."></textarea>
@@ -443,7 +444,7 @@
             <div id="necCc-team" class="nec-cc-pane hidden">
               <div class="button-row mb-12">
                 <button class="btn-primary" onclick="seedNecTeam(18)">Seed 18-Member Roster</button>
-                <button class="btn-secondary" onclick="rotateNecTeam()">Rotate Roles (+1)</button>
+                <button class="btn-secondary" id="necRotateRolesBtn" onclick="rotateNecTeam()">Rotate Roles (+1)</button>
                 <span id="necCcTeamCount" class="badge">0 members</span>
               </div>
               <div class="grid-3">
@@ -478,9 +479,10 @@
                 </div>
                 <div>
                   <label>Finals Restriction Mode</label>
-                  <select id="necFinalsMode"></select>
+                  <select id="necFinalsMode" onchange="onNecRestrictionModeChange('necFinalsMode', 'necFinalsRestrictionBanner')"></select>
                 </div>
               </div>
+              <p id="necFinalsRestrictionBanner" class="subtitle mt-8"></p>
               <div class="grid-3 mt-8">
                 <div>
                   <label>Round 1: Case Battle Submission</label>

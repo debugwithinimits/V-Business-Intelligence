@@ -39,6 +39,7 @@ from nec.command_center import (
     evaluate_submission_with_judge,
     generate_surprise_twist,
     get_performance_dashboard,
+    get_persisted_rotation_step,
     ingest_nec_knowledge,
     run_ecell_operations_plan,
     run_finals_simulation,
@@ -972,7 +973,8 @@ class CommandCenterTeamSeedRequest(BaseModel):
 
 
 class CommandCenterTeamRotateRequest(BaseModel):
-    rotation_step: int = 0
+    rotation_step: Optional[int] = None
+    increment: bool = False
 
 
 class CommandCenterTeamMemberRequest(BaseModel):
@@ -1001,11 +1003,16 @@ class CommandCenterVaultRequest(BaseModel):
 
 @app.get("/api/nec/command-center/overview")
 def api_nec_command_center_overview() -> Dict[str, Any]:
+    members = list_members()
+    step = get_persisted_rotation_step()
+    role_info = allocate_and_rotate_roles() if members else None
     return {
         "restriction_modes": RESTRICTION_MODES,
         "arena_formats": ARENA_FORMATS,
         "roles_catalog": ROLES_CATALOG,
-        "members": list_members(),
+        "members": members,
+        "rotation_step": step,
+        "role_assignments": role_info,
         "dashboard": get_performance_dashboard(),
         "vault_entries": list_vault_entries(),
         "finals_runs": list_finals_runs(limit=15),
@@ -1053,7 +1060,7 @@ def api_nec_command_center_team_seed(req: CommandCenterTeamSeedRequest) -> Dict[
 
 @app.post("/api/nec/command-center/team/rotate")
 def api_nec_command_center_team_rotate(req: CommandCenterTeamRotateRequest) -> Dict[str, Any]:
-    return allocate_and_rotate_roles(rotation_step=req.rotation_step)
+    return allocate_and_rotate_roles(rotation_step=req.rotation_step, increment=req.increment)
 
 
 @app.post("/api/nec/command-center/team/member")

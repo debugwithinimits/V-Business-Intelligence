@@ -11,12 +11,14 @@ from finance.engine import FinancialInputs, compute_financial_model
 from inference.ollama_client import ollama_client
 from nec.storage import (
     add_vault_entry,
+    get_state,
     list_attempts,
     list_finals_runs,
     list_members,
     list_vault_entries,
     record_attempt,
     save_finals_run,
+    set_state,
     upsert_member,
 )
 from retrieval.engine import retrieval_engine
@@ -28,21 +30,48 @@ RESTRICTION_MODES: Dict[str, Dict[str, Any]] = {
         "laptop_allowed": False,
         "internet_allowed": False,
         "ai_allowed": False,
-        "description": "Strict finals simulation: zero devices, zero internet, zero AI assistance during solving. Local Qwen evaluates only after submission.",
+        "enforcement_type": "procedural + post_submission_ai_only",
+        "enforced_controls": [
+            "AI solving is disabled in VBI during the simulated round; local Qwen only evaluates after submission."
+        ],
+        "procedural_controls": [
+            "Physical absence of laptops, phones, and internet is procedural (honor-system / proctored), not hardware-enforced by VBI."
+        ],
+        "permitted_tools": ["Pen & paper only (no digital solving tools)"],
+        "description": "Strict finals simulation: physical device/internet absence is procedural; VBI enforces zero AI solving during the task and uses local Qwen only after submission.",
     },
     "no_ai_no_internet": {
         "label": "Laptop Allowed (No AI, No Internet)",
         "laptop_allowed": True,
         "internet_allowed": False,
         "ai_allowed": False,
-        "description": "Offline spreadsheets/slides allowed, but AI solving and internet are prohibited.",
+        "enforcement_type": "technical_ai_block + procedural_network_isolation",
+        "enforced_controls": [
+            "VBI provides no AI solving assistance during the simulated task; local Qwen is invoked only for post-submission judging."
+        ],
+        "procedural_controls": [
+            "Actual OS-level internet/Wi-Fi isolation is procedural unless Wi-Fi/network is disabled on the host."
+        ],
+        "permitted_tools": ["Offline spreadsheets", "Local slide editor", "Offline calculator (no AI, no internet)"],
+        "description": "Laptop allowed for offline spreadsheets/slides; VBI blocks AI solving during the task, while network isolation is procedural unless host Wi-Fi is off.",
     },
     "offline_vbi_allowed": {
         "label": "Offline VBI Practice (Local Qwen Allowed)",
         "laptop_allowed": True,
         "internet_allowed": False,
         "ai_allowed": True,
-        "description": "Practice & preparation mode using local offline VBI tools and Qwen3.",
+        "enforcement_type": "offline_local_vbi",
+        "enforced_controls": [
+            "VBI offline URL guard blocks external cloud APIs; all inference runs locally via Ollama."
+        ],
+        "procedural_controls": [],
+        "permitted_tools": [
+            "Local Qwen (Ollama)",
+            "NEC Knowledge Vault (Local RAG)",
+            "Financial Engine",
+            "AI Presentation Creator",
+        ],
+        "description": "Practice & preparation mode using local offline VBI tools and local Qwen3.",
     },
 }
 
@@ -367,15 +396,35 @@ def seed_team_roster(count: int = 18) -> List[Dict[str, Any]]:
     return created
 
 
-def allocate_and_rotate_roles(rotation_step: int = 0) -> Dict[str, Any]:
-    """Assign primary & backup competition pods across 15-20 members with deterministic rotation."""
+def get_persisted_rotation_step() -> int:
+    try:
+        return max(0, int(get_state("rotation_step", "0") or 0))
+    except ValueError:
+        return 0
+
+
+def allocate_and_rotate_roles(
+    rotation_step: Optional[int] = None,
+    increment: bool = False,
+) -> Dict[str, Any]:
+    """Assign primary & backup competition pods across 15-20 members with persistent rotation."""
     members = list_members()
     if not members:
         members = seed_team_roster(18)
+
+    if increment:
+        step = get_persisted_rotation_step() + 1
+        set_state("rotation_step", str(step))
+    elif rotation_step is not None:
+        step = max(0, int(rotation_step))
+        set_state("rotation_step", str(step))
+    else:
+        step = get_persisted_rotation_step()
+
     assignments = []
     for idx, m in enumerate(members):
-        assigned_role = ROLES_CATALOG[(idx + rotation_step) % len(ROLES_CATALOG)]
-        backup_cover = ROLES_CATALOG[(idx + rotation_step + 4) % len(ROLES_CATALOG)]
+        assigned_role = ROLES_CATALOG[(idx + step) % len(ROLES_CATALOG)]
+        backup_cover = ROLES_CATALOG[(idx + step + 4) % len(ROLES_CATALOG)]
         assignments.append({
             "member_id": m["id"],
             "name": m["name"],
@@ -384,7 +433,7 @@ def allocate_and_rotate_roles(rotation_step: int = 0) -> Dict[str, Any]:
             "is_backup_member": m["is_backup"],
             "avg_score": m["avg_score"],
         })
-    return {"rotation_step": rotation_step, "team_size": len(members), "assignments": assignments}
+    return {"rotation_step": step, "team_size": len(members), "assignments": assignments}
 
 
 # --- 6. Finals Simulator ---

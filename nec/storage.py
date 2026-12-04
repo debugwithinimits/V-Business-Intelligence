@@ -79,10 +79,34 @@ def init_nec_db() -> None:
                 status TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS nec_state (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
         """)
 
 
 init_nec_db()
+
+
+def get_state(key: str, default: Optional[str] = None) -> Optional[str]:
+    with nec_conn() as c:
+        row = c.execute("SELECT value FROM nec_state WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else default
+
+
+def set_state(key: str, value: str) -> None:
+    now = _now()
+    with nec_conn() as c:
+        c.execute(
+            """
+            INSERT INTO nec_state (key, value, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at
+            """,
+            (key, value, now),
+        )
 
 
 def upsert_member(
