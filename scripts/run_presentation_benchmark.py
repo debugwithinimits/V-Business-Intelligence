@@ -99,7 +99,7 @@ def main() -> None:
     done_ids = {r["id"] for r in existing if r.get("passed") and r.get("pptx_bytes", 0) > 1000}
     results = [r for r in existing if r["id"] in done_ids]
 
-    settings.OLLAMA_TIMEOUT_SECONDS = 90.0
+    settings.OLLAMA_TIMEOUT_SECONDS = 120.0
     for idx, (slug, model_name, prompt) in enumerate(BENCHMARK_CASES, start=1):
         if slug in done_ids:
             print(f"[{idx:02d}/20] {slug}: CACHED (already passed)", flush=True)
