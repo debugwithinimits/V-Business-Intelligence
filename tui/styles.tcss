@@ -1,0 +1,166 @@
+Screen {
+    background: #0b1117;
+    color: #e6edf3;
+}
+
+Header {
+    background: #111922;
+    color: #22c55e;
+    text-style: bold;
+}
+
+Footer {
+    background: #111922;
+    color: #8b949e;
+}
+
+#status-strip {
+    height: 3;
+    background: #111922;
+    border-bottom: solid #263241;
+    padding: 0 2;
+    layout: horizontal;
+    align-vertical: middle;
+}
+
+#status-text {
+    width: 1fr;
+    color: #9fb1c6;
+}
+
+#task-indicator {
+    width: auto;
+    color: #f59e0b;
+    text-style: bold;
+}
+
+#main-layout {
+    height: 1fr;
+    layout: horizontal;
+}
+
+#sidebar {
+    width: 28;
+    background: #111922;
+    border-right: solid #263241;
+    padding: 1 1;
+    overflow-y: auto;
+}
+
+.nav-title {
+    color: #8b949e;
+    text-style: bold;
+    padding: 0 1 1 1;
+}
+
+.nav-btn {
+    width: 100%;
+    height: 2;
+    min-height: 1;
+    padding: 0 1;
+    margin-bottom: 0;
+    background: #16202b;
+    color: #d0d7de;
+    border: none;
+    content-align: left middle;
+}
+
+.nav-btn:hover {
+    background: #1d2a38;
+    border: tall #38bdf8;
+    color: #ffffff;
+}
+
+.nav-btn.-active {
+    background: #133926;
+    border: tall #22c55e;
+    color: #22c55e;
+    text-style: bold;
+}
+
+#content-switcher {
+    width: 1fr;
+    height: 1fr;
+    padding: 1 2;
+    overflow-y: auto;
+}
+
+.panel-card {
+    background: #111922;
+    border: round #263241;
+    padding: 1 2;
+    margin-bottom: 1;
+    height: auto;
+}
+
+.section-title {
+    color: #22c55e;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+.muted {
+    color: #8b949e;
+}
+
+.row {
+    layout: horizontal;
+    height: auto;
+    margin-bottom: 1;
+}
+
+.col {
+    width: 1fr;
+    height: auto;
+    margin-right: 1;
+}
+
+.btn-row {
+    layout: horizontal;
+    height: auto;
+    margin-top: 1;
+    margin-bottom: 1;
+}
+
+Button {
+    margin-right: 1;
+}
+
+Input, TextArea, Select {
+    margin-bottom: 1;
+    background: #0d151e;
+    border: tall #263241;
+    color: #e6edf3;
+}
+
+DataTable {
+    height: 14;
+    background: #0d151e;
+    border: tall #263241;
+    margin-bottom: 1;
+}
+
+RichLog {
+    height: 16;
+    background: #0d151e;
+    border: tall #263241;
+    padding: 1;
+    margin-top: 1;
+}
+
+TabbedContent {
+    height: auto;
+}
+
+ConfirmModal, HelpModal {
+    align: center middle;
+}
+
+#modal-box {
+    width: 64;
+    height: auto;
+    max-height: 80%;
+    background: #111922;
+    border: heavy #22c55e;
+    padding: 2;
+}
