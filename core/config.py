@@ -1,8 +1,11 @@
+import os
 from pathlib import Path
 from pydantic_settings import BaseSettings
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+_RAW_DATA_DIR = os.environ.get("VBI_DATA_DIR", "").strip()
+DATA_DIR = Path(_RAW_DATA_DIR).expanduser().resolve() if _RAW_DATA_DIR else BASE_DIR
 
 
 class Settings(BaseSettings):
@@ -11,17 +14,22 @@ class Settings(BaseSettings):
 
     # Paths
     BASE_DIR: Path = BASE_DIR
-    MODELS_DIR: Path = BASE_DIR / "models"
+    DATA_DIR: Path = DATA_DIR
+    MODELS_DIR: Path = DATA_DIR / "models" if _RAW_DATA_DIR and (DATA_DIR / "models").exists() else BASE_DIR / "models"
     EMBEDDINGS_DIR: Path = BASE_DIR / "models" / "embeddings"
     MLX_MODELS_DIR: Path = BASE_DIR / "models" / "mlx"
-    KNOWLEDGE_LIBRARY_DIR: Path = BASE_DIR / "knowledge_library"
-    DATASETS_DIR: Path = BASE_DIR / "datasets"
-    OUTPUTS_DIR: Path = BASE_DIR / "outputs"
-    DATABASE_DIR: Path = BASE_DIR / "database"
-    CHROMA_DIR: Path = BASE_DIR / "database" / "chroma"
-    SQLITE_PATH: Path = BASE_DIR / "database" / "vbi.db"
-    BACKUPS_DIR: Path = BASE_DIR / "backups"
-    LOGS_DIR: Path = BASE_DIR / "logs"
+    KNOWLEDGE_LIBRARY_DIR: Path = (
+        DATA_DIR / "knowledge_library"
+        if _RAW_DATA_DIR and (DATA_DIR / "knowledge_library").exists()
+        else BASE_DIR / "knowledge_library"
+    )
+    DATASETS_DIR: Path = DATA_DIR / "datasets" if _RAW_DATA_DIR else BASE_DIR / "datasets"
+    OUTPUTS_DIR: Path = DATA_DIR / "outputs"
+    DATABASE_DIR: Path = DATA_DIR / "database"
+    CHROMA_DIR: Path = DATA_DIR / "database" / "chroma"
+    SQLITE_PATH: Path = DATA_DIR / "database" / "vbi.db"
+    BACKUPS_DIR: Path = DATA_DIR / "backups"
+    LOGS_DIR: Path = DATA_DIR / "logs"
 
     # Offline & Security
     OFFLINE_MODE: bool = True

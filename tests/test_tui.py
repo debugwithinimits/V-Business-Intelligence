@@ -127,3 +127,21 @@ def test_existing_databases_preserved() -> None:
     mem_count = nec_con.execute("SELECT COUNT(*) FROM nec_members").fetchone()[0]
     nec_con.close()
     assert mem_count >= 18
+
+
+@pytest.mark.asyncio
+async def test_tui_terminal_resizing() -> None:
+    app = VBITerminalApp()
+    async with app.run_test(size=(120, 44)) as pilot:
+        await pilot.resize_terminal(80, 24)
+        await pilot.pause(0.05)
+        await pilot.resize_terminal(140, 48)
+        await pilot.pause(0.05)
+        assert app.is_running
+
+
+def test_vbi_cli_version_and_doctor() -> None:
+    from tui.cli import main as cli_main
+
+    assert cli_main(["version"]) == 0
+    assert cli_main(["doctor"]) == 0
