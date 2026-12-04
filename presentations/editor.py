@@ -9,7 +9,13 @@ from typing import Any, Dict, List, Optional
 from core.config import settings
 from presentations.ai_creator import _llm_json, _sanitize_chart, _sanitize_table, _slugify
 from presentations.color_intelligence import resolve_palette_from_description
-from presentations.ppt_mcp_client import PowerPointMCPError, _make_download_url, ppt_mcp_manager
+from presentations.ppt_mcp_client import (
+    PPT_MCP_PYTHON,
+    PowerPointMCPError,
+    _make_download_url,
+    generate_pitch_desk,
+    ppt_mcp_manager,
+)
 from presentations.style_intelligence import resolve_visual_style
 from presentations.typography import recommend_typography
 from presentations.version_history import (
@@ -286,9 +292,13 @@ def apply_conversational_edit(
         daemon_payload["slide_indices"] = target_indices
 
     daemon_payload["deck_spec"] = spec
-    mcp_res = ppt_mcp_manager.send_command({"action": "edit_deck", "payload": daemon_payload}, timeout=300.0)
-    if not mcp_res.get("ok"):
-        raise PowerPointMCPError(mcp_res.get("error", "PowerPoint live edit failed."))
+    if PPT_MCP_PYTHON.exists() and spec.get("render_engine", "powerpoint_mcp") != "python_pptx":
+        mcp_res = ppt_mcp_manager.send_command({"action": "edit_deck", "payload": daemon_payload}, timeout=300.0)
+        if not mcp_res.get("ok"):
+            raise PowerPointMCPError(mcp_res.get("error", "PowerPoint live edit failed."))
+    else:
+        render_res = generate_pitch_desk(spec, mode="python_pptx", filename=str(active_pptx))
+        mcp_res = {"ok": True, "render_engine": "python_pptx", "filepath": render_res.get("filepath")}
 
     p.write_text(json.dumps(spec, indent=2), encoding="utf-8")
     snap = snapshot_version(run_dir, spec, active_pptx, active_pdf, note=note[:80])

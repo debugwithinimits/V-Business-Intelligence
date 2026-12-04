@@ -228,8 +228,8 @@ class VBIService:
     def audit_deck(self, slides: List[Dict[str, Any]], theme_id: Optional[str] = None) -> Dict[str, Any]:
         return audit_presentation(slides, theme_id=theme_id)
 
-    def inspect_deck_visually(self, pptx_path: str) -> Dict[str, Any]:
-        return inspect_pptx_visually(pptx_path)
+    def inspect_deck_visually(self, pptx_path: str | Path) -> Dict[str, Any]:
+        return inspect_pptx_visually(Path(pptx_path))
 
     def list_deck_versions(self, deck_id: str) -> List[Dict[str, Any]]:
         return list_deck_versions(deck_id)

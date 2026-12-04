@@ -95,15 +95,17 @@ class PresentationsPane(Vertical):
 
             def _done(res):
                 log.clear()
+                pptx_p = res.get("filepath") or res.get("pptx_path") or ""
+                pdf_p = res.get("pdf_filepath") or res.get("pdf_path") or ""
                 if res.get("spec_path"):
                     self.query_one("#pres-spec-path", Input).value = str(res["spec_path"])
-                if res.get("pptx_path"):
-                    self.query_one("#pres-pptx-path", Input).value = str(res["pptx_path"])
+                if pptx_p:
+                    self.query_one("#pres-pptx-path", Input).value = str(pptx_p)
                 log.write(f"[bold #22c55e]Presentation Created[/]")
                 log.write(f"Title: {res.get('title', '')}")
                 log.write(f"Engine: {res.get('render_engine', engine)}")
-                log.write(f"PPTX: {res.get('pptx_path', '')}")
-                log.write(f"PDF: {res.get('pdf_path', '')}")
+                log.write(f"PPTX: {pptx_p}")
+                log.write(f"PDF: {pdf_p}")
                 log.write(f"Spec: {res.get('spec_path', '')}")
 
             self.app.run_bg_task("Create Presentation", _work, _done, log_widget=log)
@@ -156,7 +158,7 @@ class PresentationsPane(Vertical):
             self.app.run_bg_task(
                 "Conversational Edit",
                 lambda: vbi_service.edit_presentation(spec, instr, palette_desc=pal, typography_desc=typo),
-                lambda res: log.write(f"[bold #22c55e]Edit Applied:[/] PPTX={res.get('pptx_path', '')} | Summary={res.get('summary', '')}"),
+                lambda res: log.write(f"[bold #22c55e]Edit Applied:[/] PPTX={res.get('filepath') or res.get('pptx_path', '')} | Summary={res.get('summary', '')}"),
                 log_widget=log,
             )
 

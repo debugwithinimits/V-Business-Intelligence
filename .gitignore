@@ -9,10 +9,27 @@ __pycache__/
 # Local Models, Databases, Backups & Logs (stored locally offline)
 models/
 database/
+*.db
+*.sqlite
+*.sqlite3
 backups/
 logs/
 outputs/*
 !outputs/demo_nec_showcase/
+
+# User / Runtime Data & Caches
+knowledge_library/nec_vault/
+knowledge_library/uploaded/
+datasets/
+presentations/user_templates/ext_*.json
+presentations/versions/
+presentations/templates_cache/catalog.json
+presentations/templates_cache/thumbnails/
+
+# Secrets & Environment
+.env
+*.pem
+*.key
 
 # macOS
 .DS_Store
